@@ -11,6 +11,14 @@ Entries for versions released before this file existed are not
 reconstructed here — see `git log` and the archived proposals under
 `openspec/changes/archive/` for that history.
 
+## [4.0.1](https://github.com/menegrete/jirastopwatch/compare/v4.0.0...v4.0.1) (2026-12-11)
+
+### Fixed
+
+* align the mini timer's elapsed time with the key and summary text ([53b9a19](https://github.com/menegrete/jirastopwatch/commit/53b9a1973a8692d10f250328efe13505234e9345))
+* apply the elapsed-time nudge only on Windows ([2295f6a](https://github.com/menegrete/jirastopwatch/commit/2295f6a7765608bab4d0f86b679d9a3917f4a8ea))
+* centre the elapsed time in the main window and mini timer ([7709910](https://github.com/menegrete/jirastopwatch/commit/770991047ad0c5379491324ad2cfba50e02c0b06))
+
 ## [4.0.0](https://github.com/menegrete/jirastopwatch/compare/v3.16.0...v4.0.0) (2026-11-27)
 
 ### ⚠ BREAKING CHANGES
