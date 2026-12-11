@@ -132,11 +132,16 @@
                            TextTrimming="CharacterEllipsis"
                            Margin="8,0,8,0" />
 
+                <!-- On Windows, a top margin of 2 (it shifts the centred text
+                     by 1): Consolas has a deeper descent than the UI font, so
+                     centring its line box puts the digits a pixel above the key
+                     and summary baseline. Linux has no Consolas, and its
+                     monospace fallback already lines up. -->
                 <TextBlock Grid.Column="4"
                            Text="{Binding ElapsedText}"
                            FontFamily="Consolas, Courier New, monospace"
                            FontWeight="Bold"
-                           Margin="0,0,4,0" />
+                           Margin="{OnPlatform '0,0,4,0', Windows='0,2,4,0'}" />
 
                 <Button Grid.Column="5"
                         Classes="glyph"
@@ -178,11 +183,12 @@
                         Classes="glyph"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
-                        Margin="0,2,4,0"
+                        Margin="0,1,4,0"
                         ToolTip.Tip="Back to the full window"
                         Click="btnRestore_Click">
-                    <!-- arrow out of a box, pointing up-right -->
-                    <Path Classes="glyph-stroke" Data="{StaticResource GlyphOpenBrowser}" />
+                    <!-- a window with a title bar: the full window, not the
+                         open-in-browser arrow the key area uses -->
+                    <Path Classes="glyph-stroke" Data="{StaticResource GlyphFullWindow}" />
                 </Button>
             </Grid>
         </Border>

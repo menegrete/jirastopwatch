@@ -228,10 +228,15 @@
                                                BorderThickness="1"
                                                CornerRadius="3"
                                                Width="100"
-                                               Padding="4,2"
+                                               Padding="{OnPlatform '4,2', Windows='4,4,4,0'}"
                                                ToolTip.Tip="Double-click to edit the time (CTRL-E)"
                                                PointerReleased="Row_PointerReleased"
                                                DoubleTapped="Time_DoubleTapped">
+                        <!-- On Windows, padding 4,4,4,0 rather than 4,2: Consolas
+                             digits sit high in their line box, so the 2 DIPs move to
+                             the top to centre them in the field without changing its
+                             height. Linux has no Consolas, and its monospace fallback
+                             is already centred. -->
                         <TextBlock Text="{Binding TimeElapsedText}"
                                    FontSize="12"
                                    FontFamily="Consolas, Courier New, monospace"
@@ -442,10 +447,15 @@
                                                BorderThickness="1"
                                                CornerRadius="3"
                                                Width="112"
-                                               Padding="4,2"
+                                               Padding="{OnPlatform '4,2', Windows='4,4,4,0'}"
                                                ToolTip.Tip="Double-click to edit the time (CTRL-E)"
                                                PointerReleased="Row_PointerReleased"
                                                DoubleTapped="Time_DoubleTapped">
+                        <!-- On Windows, padding 4,4,4,0 rather than 4,2: Consolas
+                             digits sit high in their line box, so the 2 DIPs move to
+                             the top to centre them in the field without changing its
+                             height. Linux has no Consolas, and its monospace fallback
+                             is already centred. -->
                         <TextBlock Text="{Binding TimeElapsedText}"
                                    FontSize="13"
                                    FontFamily="Consolas, Courier New, monospace"
@@ -624,6 +634,7 @@
                          IsReadOnly="True"
                          TextAlignment="Right"
                          FontFamily="Consolas, Courier New, monospace"
+                         Padding="{OnPlatform '3,2', Windows='3,4,3,0'}"
                          Text="{Binding TotalTimeText, Mode=OneWay}" />
 
                 <TextBlock DockPanel.Dock="Right"
