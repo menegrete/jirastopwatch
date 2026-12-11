@@ -132,11 +132,14 @@
                            TextTrimming="CharacterEllipsis"
                            Margin="8,0,8,0" />
 
+                <!-- Top margin of 1: Consolas has a deeper descent than the UI
+                     font, so centring its line box puts the digits a pixel
+                     above the key and summary baseline. -->
                 <TextBlock Grid.Column="4"
                            Text="{Binding ElapsedText}"
                            FontFamily="Consolas, Courier New, monospace"
                            FontWeight="Bold"
-                           Margin="0,0,4,0" />
+                           Margin="0,1,4,0" />
 
                 <Button Grid.Column="5"
                         Classes="glyph"
