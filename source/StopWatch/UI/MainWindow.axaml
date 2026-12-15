@@ -99,7 +99,7 @@
                             Width="18" Height="18"
                             HorizontalAlignment="Right"
                             Margin="0,0,22,0"
-                            ToolTip.Tip="Copy parent issue key"
+                            ToolTip.Tip="{DynamicResource CopyParentToolTip}"
                             Click="btnCopyParentKey_Click">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -120,7 +120,7 @@
                             Width="18" Height="18"
                             HorizontalAlignment="Right"
                             Margin="0,0,2,0"
-                            ToolTip.Tip="Copy issue key"
+                            ToolTip.Tip="{DynamicResource CopyIssueToolTip}"
                             Click="btnCopyKey_Click">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -327,7 +327,7 @@
                             Width="20" Height="20"
                             HorizontalAlignment="Right"
                             Margin="0,0,24,0"
-                            ToolTip.Tip="Copy parent issue key"
+                            ToolTip.Tip="{DynamicResource CopyParentToolTip}"
                             Click="btnCopyParentKey_Click">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -344,7 +344,7 @@
                             Width="20" Height="20"
                             HorizontalAlignment="Right"
                             Margin="0,0,2,0"
-                            ToolTip.Tip="Copy issue key"
+                            ToolTip.Tip="{DynamicResource CopyIssueToolTip}"
                             Click="btnCopyKey_Click">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">

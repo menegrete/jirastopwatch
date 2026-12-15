@@ -47,5 +47,35 @@ namespace StopWatchTest
             Assert.That(JiraKeyHelpers.ParseUrlToKey(@"http://jira.test.local/bwse/"), Is.EqualTo("http://jira.test.local/bwse/"));
             Assert.That(JiraKeyHelpers.ParseUrlToKey(@"http://jira.test.local/browse/KEY-"), Is.EqualTo("http://jira.test.local/browse/KEY-"));
         }
+
+        [Test]
+        public void ParseUrlToKey_PrefersTheKeyAfterBrowse()
+        {
+            Assert.That(JiraKeyHelpers.ParseUrlToKey(@"https://jira-2.empresa.com/browse/ABC-123"), Is.EqualTo("ABC-123"));
+        }
+
+        [TestCase(CopyFormat.IssueKey, "https://jira.test.local", "KEY-123")]
+        [TestCase(CopyFormat.IssueUrl, "https://jira.test.local", "https://jira.test.local/browse/KEY-123")]
+        [TestCase(CopyFormat.IssueUrl, "https://jira.test.local/", "https://jira.test.local/browse/KEY-123")]
+        [TestCase(CopyFormat.IssueUrl, "", "KEY-123")]
+        public void TextToCopy_FollowsTheFormat(CopyFormat format, string jiraBaseUrl, string expected)
+        {
+            Assert.That(JiraKeyHelpers.TextToCopy(format, jiraBaseUrl, "KEY-123"), Is.EqualTo(expected));
+        }
+
+        [TestCase(CopyFormat.IssueKey, CopyFormat.IssueUrl)]
+        [TestCase(CopyFormat.IssueUrl, CopyFormat.IssueKey)]
+        public void OtherFormat_ReturnsTheOpposite(CopyFormat format, CopyFormat expected)
+        {
+            Assert.That(JiraKeyHelpers.OtherFormat(format), Is.EqualTo(expected));
+        }
+
+        [TestCase(CopyFormat.IssueKey, "https://jira.test.local", "Copy parent issue key\nShift+click: copy URL")]
+        [TestCase(CopyFormat.IssueUrl, "https://jira.test.local", "Copy parent issue URL\nShift+click: copy key")]
+        [TestCase(CopyFormat.IssueUrl, "", "Copy parent issue key")]
+        public void CopyToolTip_SaysWhatEachClickCopies(CopyFormat format, string jiraBaseUrl, string expected)
+        {
+            Assert.That(JiraKeyHelpers.CopyToolTip(format, jiraBaseUrl, "parent issue"), Is.EqualTo(expected));
+        }
     }
 }

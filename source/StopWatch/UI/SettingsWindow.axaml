@@ -107,6 +107,11 @@
                         </Grid>
 
                         <Grid ColumnDefinitions="215,*" Margin="0,6,0,0">
+                            <TextBlock Grid.Column="0" Text="Copy buttons copy" />
+                            <ComboBox Grid.Column="1" x:Name="cbCopyFormat" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="215,*" Margin="0,6,0,0">
                             <TextBlock Grid.Column="0" Text="Max. display issues" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
                                 <TextBox x:Name="tbMaxIssues"

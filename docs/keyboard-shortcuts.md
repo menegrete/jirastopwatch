@@ -11,7 +11,8 @@ All shortcuts act on the currently selected row.
 | `Ctrl+N` | Add a new issue row |
 | `Ctrl+Delete` | Remove the selected row |
 | `Ctrl+I` | Focus the selected row's issue-key field |
-| `Ctrl+C` | Copy the selected row's issue key |
+| `Ctrl+C` | Copy the selected row's issue key, or its URL if **Copy buttons copy** is set to **Issue URL** (see [Advanced settings](advanced-settings.md)) |
+| `Ctrl+Shift+C` | Copy the other one: the URL if `Ctrl+C` copies the key, the key if it copies the URL |
 | `Ctrl+V` | Paste an issue key (or issue URL) into the selected row |
 | `Ctrl+P` | Start/stop the selected row's timer |
 | `Ctrl+E` | Edit the selected row's elapsed time |

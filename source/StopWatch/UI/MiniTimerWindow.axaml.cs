@@ -115,6 +115,7 @@ namespace StopWatch
             Opened += MiniTimerWindow_Opened;
             PointerPressed += MiniTimerWindow_PointerPressed;
             PointerReleased += MiniTimerWindow_PointerReleased;
+            GlyphButtonHelpers.TrackShiftClick(this);
         }
 
 
@@ -126,6 +127,10 @@ namespace StopWatch
         public void ShowAt()
         {
             viewModel.Refresh();
+
+            // Here rather than in the constructor: the window is reused, and
+            // the settings may have changed since it was last up.
+            GlyphButtonHelpers.ApplyCopyToolTips(this, settings);
 
             // No previous on-screen position to anchor against yet, so build
             // the row list without the anchor-aware repositioning - the
@@ -282,7 +287,8 @@ namespace StopWatch
             if (row == null || string.IsNullOrEmpty(row.IssueKey))
                 return;
 
-            CopyToClipboardAsync(row.IssueKey).FireAndForget();
+            CopyFormat format = GlyphButtonHelpers.IsShiftClick ? JiraKeyHelpers.OtherFormat(settings.CopyFormat) : settings.CopyFormat;
+            CopyToClipboardAsync(JiraKeyHelpers.TextToCopy(format, settings.JiraBaseUrl, row.IssueKey)).FireAndForget();
             GlyphButtonHelpers.FlashCopyConfirmation((Button)sender);
         }
 

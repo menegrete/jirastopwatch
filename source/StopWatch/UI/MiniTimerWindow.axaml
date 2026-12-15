@@ -101,7 +101,7 @@
                             Width="18" Height="18"
                             Margin="4,0,0,0"
                             IsVisible="False"
-                            ToolTip.Tip="Copy issue key"
+                            ToolTip.Tip="{DynamicResource CopyIssueToolTip}"
                             Click="btnCopyKey_Click">
                         <Path Classes="glyph-stroke" Data="{StaticResource GlyphCopy}" />
                     </Button>

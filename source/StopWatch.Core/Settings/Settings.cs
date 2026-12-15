@@ -87,6 +87,16 @@ namespace StopWatch
         Clock = 1
     }
 
+    /// <summary>
+    /// What the copy actions put on the clipboard. See the copy-issue-key
+    /// spec, "El usuario elige si se copia el key o la URL".
+    /// </summary>
+    public enum CopyFormat
+    {
+        IssueKey = 0,
+        IssueUrl = 1
+    }
+
     internal sealed class Settings
     {
         public static readonly Settings Instance = new Settings();
@@ -149,6 +159,9 @@ namespace StopWatch
 
         /// <summary>How the elapsed time of a row and the list's total are presented.</summary>
         public TimeDisplayFormat TimeDisplayFormat { get; set; }
+
+        /// <summary>What the copy actions copy: the issue's key or its URL.</summary>
+        public CopyFormat CopyFormat { get; set; }
 
         /// <summary>
         /// The width the user left the main window at. The height is not saved:
@@ -343,6 +356,8 @@ namespace StopWatch
             this.TimeDisplayFormat = (TimeDisplayFormat)Properties.Settings.Default.TimeDisplayFormat;
             JiraTimeHelpers.TimeDisplayFormat = this.TimeDisplayFormat;
 
+            this.CopyFormat = (CopyFormat)Properties.Settings.Default.CopyFormat;
+
             this.MainWindowWidth = Properties.Settings.Default.MainWindowWidth;
 
             this.CheckForUpdates = Properties.Settings.Default.CheckForUpdates;
@@ -394,6 +409,8 @@ namespace StopWatch
 
                 Properties.Settings.Default.TimeDisplayFormat = (int)this.TimeDisplayFormat;
                 JiraTimeHelpers.TimeDisplayFormat = this.TimeDisplayFormat;
+
+                Properties.Settings.Default.CopyFormat = (int)this.CopyFormat;
 
                 Properties.Settings.Default.MainWindowWidth = this.MainWindowWidth;
 

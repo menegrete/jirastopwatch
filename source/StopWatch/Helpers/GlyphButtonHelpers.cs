@@ -23,13 +23,15 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace StopWatch
 {
     /// <summary>Shared behaviour for the small glyph-only icon buttons (<c>glyph</c> class), used by both the main window's row templates and the mini view's.</summary>
-    static public class GlyphButtonHelpers
+    static internal class GlyphButtonHelpers
     {
         /// <summary>
         /// Swaps a copy icon's glyph for a check mark for a moment, then
@@ -56,6 +58,43 @@ namespace StopWatch
                 glyph.Data = original;
             };
             timer.Start();
+        }
+
+
+        /// <summary>
+        /// Whether the Click being handled right now was made with Shift held.
+        /// Only meaningful inside a Click handler of a window that called
+        /// <see cref="TrackShiftClick"/>.
+        /// </summary>
+        public static bool IsShiftClick { get; private set; }
+
+
+        /// <summary>
+        /// Keeps <see cref="IsShiftClick"/> up to date for the window's
+        /// buttons. Avalonia's Click event carries no key modifiers, but a
+        /// button raises it while handling PointerReleased: the flag is set on
+        /// the way down to the button and cleared on the way back up, so it
+        /// never leaks into a later click or one made from the keyboard.
+        /// </summary>
+        public static void TrackShiftClick(Window window)
+        {
+            window.AddHandler(InputElement.PointerReleasedEvent,
+                (s, e) => IsShiftClick = e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                RoutingStrategies.Tunnel, handledEventsToo: true);
+            window.AddHandler(InputElement.PointerReleasedEvent,
+                (s, e) => IsShiftClick = false,
+                RoutingStrategies.Bubble, handledEventsToo: true);
+        }
+
+
+        /// <summary>
+        /// Sets the copy buttons' tooltips, which the window's XAML reads as
+        /// resources, to what they copy with the current settings.
+        /// </summary>
+        public static void ApplyCopyToolTips(Window window, Settings settings)
+        {
+            window.Resources["CopyIssueToolTip"] = JiraKeyHelpers.CopyToolTip(settings.CopyFormat, settings.JiraBaseUrl, "issue");
+            window.Resources["CopyParentToolTip"] = JiraKeyHelpers.CopyToolTip(settings.CopyFormat, settings.JiraBaseUrl, "parent issue");
         }
     }
 }

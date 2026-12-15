@@ -105,6 +105,8 @@ namespace StopWatch
 
             DataContext = issues;
             ApplyDensity();
+            GlyphButtonHelpers.ApplyCopyToolTips(this, settings);
+            GlyphButtonHelpers.TrackShiftClick(this);
 
             // Given a real width (and, where there is one, a position) before
             // the window is ever shown, so that SizeToContent stays
@@ -1329,7 +1331,7 @@ namespace StopWatch
         {
             IssueViewModel issue = RowOf(sender);
             issues.SetCurrent(issue);
-            CopyKey(issue);
+            CopyKey(issue, GlyphButtonHelpers.IsShiftClick);
             GlyphButtonHelpers.FlashCopyConfirmation((Button)sender);
         }
 
@@ -1338,7 +1340,7 @@ namespace StopWatch
         {
             IssueViewModel issue = RowOf(sender);
             issues.SetCurrent(issue);
-            CopyParentKey(issue);
+            CopyParentKey(issue, GlyphButtonHelpers.IsShiftClick);
             GlyphButtonHelpers.FlashCopyConfirmation((Button)sender);
         }
 
@@ -1476,7 +1478,7 @@ namespace StopWatch
                         break;
 
                     case Key.C:
-                        CopyKey(issues.Current);
+                        CopyKey(issues.Current, otherFormat: false);
                         break;
 
                     case Key.V:
@@ -1511,6 +1513,10 @@ namespace StopWatch
                     case Key.Down:
                         issues.MoveDown(issues.Current);
                         BringCurrentIntoView();
+                        break;
+
+                    case Key.C:
+                        CopyKey(issues.Current, otherFormat: true);
                         break;
 
                     default:
@@ -1556,7 +1562,8 @@ namespace StopWatch
             StopWatchCommands.RemoveIssue.Bind(this, () => RemoveIssue(issues.Current));
             StopWatchCommands.FocusKey.Bind(this, () => FocusKey(issues.Current));
             StopWatchCommands.AddIssue.Bind(this, IssueAdd);
-            StopWatchCommands.CopyKey.Bind(this, () => CopyKey(issues.Current));
+            StopWatchCommands.CopyKey.Bind(this, () => CopyKey(issues.Current, otherFormat: false));
+            StopWatchCommands.CopyOtherFormat.Bind(this, () => CopyKey(issues.Current, otherFormat: true));
             StopWatchCommands.PasteKey.Bind(this, () => PasteKey(issues.Current));
             StopWatchCommands.OpenInBrowser.Bind(this, () => OpenInBrowser(issues.Current));
         }
@@ -1633,21 +1640,28 @@ namespace StopWatch
         }
 
 
-        private void CopyKey(IssueViewModel issue)
+        private void CopyKey(IssueViewModel issue, bool otherFormat)
         {
             if (issue == null || string.IsNullOrEmpty(issue.IssueKey))
                 return;
 
-            CopyToClipboardAsync(issue.IssueKey).FireAndForget();
+            CopyToClipboardAsync(TextToCopy(issue.IssueKey, otherFormat)).FireAndForget();
         }
 
 
-        private void CopyParentKey(IssueViewModel issue)
+        private void CopyParentKey(IssueViewModel issue, bool otherFormat)
         {
             if (issue == null || !issue.HasParent)
                 return;
 
-            CopyToClipboardAsync(issue.ParentKey).FireAndForget();
+            CopyToClipboardAsync(TextToCopy(issue.ParentKey, otherFormat)).FireAndForget();
+        }
+
+
+        private string TextToCopy(string issueKey, bool otherFormat)
+        {
+            CopyFormat format = otherFormat ? JiraKeyHelpers.OtherFormat(settings.CopyFormat) : settings.CopyFormat;
+            return JiraKeyHelpers.TextToCopy(format, settings.JiraBaseUrl, issueKey);
         }
 
 
@@ -1751,6 +1765,7 @@ namespace StopWatch
 
             Topmost = settings.AlwaysOnTop;
             UpdateMiniViewButtonVisibility();
+            GlyphButtonHelpers.ApplyCopyToolTips(this, settings);
 
             if (settings.MaxIssues != maxIssuesBefore)
                 UpdateAddIssueTooltip();

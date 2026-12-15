@@ -121,9 +121,13 @@ namespace StopWatch
         public static readonly ShortcutCommand AddIssue =
             new ShortcutCommand("Add issue row", "AddIssue", Key.N, KeyModifiers.Control);
 
-        /// <summary>Ctrl+C - copy the selected row's key.</summary>
+        /// <summary>Ctrl+C - copy the selected row's key or URL, as configured.</summary>
         public static readonly ShortcutCommand CopyKey =
             new ShortcutCommand("Copy issue key", "CopyKey", Key.C, KeyModifiers.Control);
+
+        /// <summary>Ctrl+Shift+C - copy the selected row in the format that is not configured.</summary>
+        public static readonly ShortcutCommand CopyOtherFormat =
+            new ShortcutCommand("Copy issue in the other format", "CopyOtherFormat", Key.C, KeyModifiers.Control | KeyModifiers.Shift);
 
         /// <summary>Ctrl+V - paste a key into the selected row.</summary>
         public static readonly ShortcutCommand PasteKey =
