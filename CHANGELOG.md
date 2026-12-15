@@ -11,6 +11,12 @@ Entries for versions released before this file existed are not
 reconstructed here — see `git log` and the archived proposals under
 `openspec/changes/archive/` for that history.
 
+## [4.1.0](https://github.com/menegrete/jirastopwatch/compare/v4.0.2...v4.1.0) (2026-12-15)
+
+### Added
+
+* choose whether copying an issue copies its key or its URL ([8fa3b60](https://github.com/menegrete/jirastopwatch/commit/8fa3b6074efb568690c7cc6a692473b26c2a3ee7)), closes [#73](https://github.com/menegrete/jirastopwatch/issues/73)
+
 ## [4.0.2](https://github.com/menegrete/jirastopwatch/compare/v4.0.1...v4.0.2) (2026-12-15)
 
 ### Fixed
