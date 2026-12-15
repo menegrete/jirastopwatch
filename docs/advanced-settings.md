@@ -10,6 +10,7 @@ All of these live in the Settings window (the button next to the connection stat
   - **Taskbar widget monitor** — when Taskbar Widget is selected, choose which connected monitor it appears on.
 - **Theme** — **Dark** or **Light**. There's no "follow system theme" option.
 - **Issue list density** — **Compact** or **Spacious** row spacing.
+- **Copy buttons copy** — what the copy buttons and `Ctrl+C` put on the clipboard: **Issue key** (the default) or **Issue URL**. `Shift+click` on a copy button, or `Ctrl+Shift+C`, copies the other one. Without a **JIRA base url**, the key is always copied.
 - **Max. display issues** — how many issue rows you can have at once (1–40).
 
 ## General options

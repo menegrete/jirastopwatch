@@ -151,5 +151,19 @@ namespace StopWatchTest
 
             Assert.That(declaredDefault.Value, Is.EqualTo("False"));
         }
+
+
+        [Test]
+        public void CopyFormat_IsTheIssueKeyByDefault()
+        {
+            System.Configuration.DefaultSettingValueAttribute declaredDefault =
+                typeof(StopWatch.Properties.Settings)
+                    .GetProperty(nameof(StopWatch.Properties.Settings.CopyFormat))
+                    .GetCustomAttributes(typeof(System.Configuration.DefaultSettingValueAttribute), false)
+                    .Cast<System.Configuration.DefaultSettingValueAttribute>()
+                    .Single();
+
+            Assert.That((CopyFormat)int.Parse(declaredDefault.Value), Is.EqualTo(CopyFormat.IssueKey));
+        }
     }
 }

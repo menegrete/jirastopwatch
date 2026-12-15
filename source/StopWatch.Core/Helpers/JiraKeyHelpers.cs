@@ -28,8 +28,15 @@ namespace StopWatch
     {
         public static string ParseUrlToKey(string text)
         {
+            // An issue URL: take the key it points to, since the host may look
+            // like a key too (https://jira-2.example.com/browse/KEY-123)
+            Match m = new Regex(@"/browse/([A-Z0-9_]+-\d+)", RegexOptions.IgnoreCase).Match(text);
+
+            if (m.Success)
+                return m.Groups[1].Value;
+
             // If text contains a key, extract and return it
-            Match m = new Regex(@"[A-Z0-9_]+-\d+", RegexOptions.IgnoreCase).Match(text);
+            m = new Regex(@"[A-Z0-9_]+-\d+", RegexOptions.IgnoreCase).Match(text);
 
             if (m.Success)
                 return m.Value;
@@ -53,6 +60,42 @@ namespace StopWatch
                 url += "/";
 
             return url + "browse/" + issueKey.Trim();
+        }
+
+
+        /// <summary>
+        /// What copying the given issue puts on the clipboard. Falls back to
+        /// the key when no Jira base URL is configured yet.
+        /// </summary>
+        public static string TextToCopy(CopyFormat format, string jiraBaseUrl, string issueKey)
+        {
+            if (format == CopyFormat.IssueUrl)
+                return BuildIssueUrl(jiraBaseUrl, issueKey) ?? issueKey;
+
+            return issueKey;
+        }
+
+
+        /// <summary>The format Shift copies: the one that is not configured.</summary>
+        public static CopyFormat OtherFormat(CopyFormat format)
+        {
+            return format == CopyFormat.IssueUrl ? CopyFormat.IssueKey : CopyFormat.IssueUrl;
+        }
+
+
+        /// <summary>
+        /// The tooltip of a copy button. Without a Jira base URL only the key
+        /// can be copied, so Shift+click is not offered.
+        /// </summary>
+        /// <param name="subject">Whose key it is: "issue" or "parent issue".</param>
+        public static string CopyToolTip(CopyFormat format, string jiraBaseUrl, string subject)
+        {
+            if (string.IsNullOrEmpty(jiraBaseUrl))
+                return $"Copy {subject} key";
+
+            return format == CopyFormat.IssueUrl
+                ? $"Copy {subject} URL\nShift+click: copy key"
+                : $"Copy {subject} key\nShift+click: copy URL";
         }
     }
 }

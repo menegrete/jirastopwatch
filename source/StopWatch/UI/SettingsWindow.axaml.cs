@@ -107,6 +107,10 @@ namespace StopWatch
                 new Choice<TimeDisplayFormat>("Jira (2h 15m)", TimeDisplayFormat.Jira),
                 new Choice<TimeDisplayFormat>("Clock (2:15)", TimeDisplayFormat.Clock));
 
+            Fill(cbCopyFormat, settings.CopyFormat,
+                new Choice<CopyFormat>("Issue key", CopyFormat.IssueKey),
+                new Choice<CopyFormat>("Issue URL", CopyFormat.IssueUrl));
+
             // A Taskbar Widget setting that roamed in from Windows shows (and
             // behaves) as Mini View here.
             initialMinimizeBehavior = MinimizeBehaviors.Effective(settings.MinimizeBehavior, OperatingSystem.IsWindows());
@@ -151,6 +155,7 @@ namespace StopWatch
             settings.Theme = Selected<ThemeMode>(cbTheme);
             settings.ListDensity = Selected<ListDensity>(cbListDensity);
             settings.TimeDisplayFormat = Selected<TimeDisplayFormat>(cbTimeDisplayFormat);
+            settings.CopyFormat = Selected<CopyFormat>(cbCopyFormat);
 
             // Off Windows, leave a stored Taskbar Widget alone unless the user
             // picked something else (or turned on multiple timers, which it
