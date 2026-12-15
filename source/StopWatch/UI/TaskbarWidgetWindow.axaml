@@ -79,11 +79,16 @@
                        TextTrimming="CharacterEllipsis"
                        Margin="8,0,8,0" />
 
+            <!-- Top margin of 2 (it shifts the centred text by 1): Consolas
+                 has a deeper descent than the UI font, so centring its line
+                 box puts the digits a pixel above the key and summary
+                 baseline. Same fix as MiniTimerWindow; this widget is
+                 Windows-only, so no OnPlatform. -->
             <TextBlock Grid.Column="3"
                        Text="{Binding ElapsedText}"
                        FontFamily="Consolas, Courier New, monospace"
                        FontWeight="Bold"
-                       Margin="0,0,4,0" />
+                       Margin="0,2,4,0" />
 
             <Button Grid.Column="4"
                     Classes="glyph"
