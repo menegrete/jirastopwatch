@@ -11,6 +11,12 @@ Entries for versions released before this file existed are not
 reconstructed here — see `git log` and the archived proposals under
 `openspec/changes/archive/` for that history.
 
+## [4.0.2](https://github.com/menegrete/jirastopwatch/compare/v4.0.1...v4.0.2) (2026-12-15)
+
+### Fixed
+
+* align the taskbar widget's elapsed time with the key and summary text ([5b61b08](https://github.com/menegrete/jirastopwatch/commit/5b61b083aeaba8210f950e473fa3a83205fd1e47))
+
 ## [4.0.1](https://github.com/menegrete/jirastopwatch/compare/v4.0.0...v4.0.1) (2026-12-11)
 
 ### Fixed
