@@ -4,7 +4,9 @@ Define una vista reducida de la aplicación, pensada para dejar corriendo
 mientras el usuario trabaja en otra cosa: esconde la ventana principal y deja
 únicamente el issue activo y su tiempo a la vista, siempre encima del resto de
 las ventanas y pegada a un borde de la pantalla.
+
 ## Requirements
+
 ### Requirement: La vista mini muestra el issue activo y su tiempo
 
 Con la opción de permitir múltiples timers activada, la vista mini SHALL
@@ -319,9 +321,9 @@ filas agregadas no puedan quedar fuera del área de trabajo visible.
 ### Requirement: Cada fila ofrece copiar el key y abrir en el navegador
 
 Al pasar el mouse sobre el key de una fila de la vista mini, esa fila SHALL
-mostrar un ícono para copiar ese key y un ícono para abrir ese issue en el
-navegador, ocultos el resto del tiempo y sin ocupar espacio mientras están
-ocultos.
+mostrar un ícono para copiar ese key o la URL del issue, según la opción que
+define `copy-issue-key`, y un ícono para abrir ese issue en el navegador,
+ocultos el resto del tiempo y sin ocupar espacio mientras están ocultos.
 
 La acción de abrir en el navegador SHALL respetar la misma regla de
 habilitación que rige esa acción en la ventana principal: solo está
