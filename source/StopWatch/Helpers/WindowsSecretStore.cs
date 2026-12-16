@@ -19,12 +19,12 @@ namespace StopWatch
     [SupportedOSPlatform("windows")]
     public sealed class WindowsSecretStore : ISecretStore
     {
-        private readonly Func<string> readBlob;
-        private readonly Action<string> writeBlob;
+        private readonly Func<string, string> readBlob;
+        private readonly Action<string, string> writeBlob;
 
-        /// <param name="readBlob">Returns the stored base64 blob, or "" if none.</param>
-        /// <param name="writeBlob">Stores the base64 blob ("" to clear).</param>
-        public WindowsSecretStore(Func<string> readBlob, Action<string> writeBlob)
+        /// <param name="readBlob">Returns the base64 blob stored under a key, or "" if none.</param>
+        /// <param name="writeBlob">Stores the base64 blob under a key ("" to clear).</param>
+        public WindowsSecretStore(Func<string, string> readBlob, Action<string, string> writeBlob)
         {
             this.readBlob = readBlob ?? throw new ArgumentNullException(nameof(readBlob));
             this.writeBlob = writeBlob ?? throw new ArgumentNullException(nameof(writeBlob));
@@ -34,7 +34,7 @@ namespace StopWatch
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) =>
             Task.Run(() =>
             {
-                string blob = readBlob();
+                string blob = readBlob(key);
                 if (string.IsNullOrEmpty(blob))
                     return (string)null;
 
@@ -56,7 +56,7 @@ namespace StopWatch
                 try
                 {
                     byte[] cipher = ProtectedData.Protect(Encoding.UTF8.GetBytes(secret), null, DataProtectionScope.CurrentUser);
-                    writeBlob(Convert.ToBase64String(cipher));
+                    writeBlob(key, Convert.ToBase64String(cipher));
                 }
                 catch (CryptographicException ex)
                 {
@@ -66,6 +66,6 @@ namespace StopWatch
 
 
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
-            Task.Run(() => writeBlob(""), cancellationToken);
+            Task.Run(() => writeBlob(key, ""), cancellationToken);
     }
 }

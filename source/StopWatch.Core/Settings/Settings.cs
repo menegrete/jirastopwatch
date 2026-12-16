@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Formats.Nrbf;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using StopWatch.Logging;
@@ -102,7 +103,24 @@ namespace StopWatch
         public static readonly Settings Instance = new Settings();
 
         #region public members
-        public string JiraBaseUrl { get; set; }
+        /// <summary>Every saved Jira connection; never empty.</summary>
+        public IReadOnlyList<JiraConnection> Connections
+        {
+            get { return connections; }
+        }
+
+        /// <summary>
+        /// The connection in use. The members below that describe "the" Jira
+        /// and its issue rows read and write this one.
+        /// </summary>
+        public JiraConnection ActiveConnection { get; private set; }
+
+        public string JiraBaseUrl
+        {
+            get { return ActiveConnection.BaseUrl; }
+            set { ActiveConnection.BaseUrl = value; }
+        }
+
         public bool AlwaysOnTop { get; set; }
         public bool MinimizeToTray { get; set; }
 
@@ -112,7 +130,13 @@ namespace StopWatch
         /// migration source - see <see cref="ReadSettings"/>.
         /// </summary>
         public MinimizeBehavior MinimizeBehavior { get; set; }
-        public int IssueCount { get; set; }
+
+        public int IssueCount
+        {
+            get { return ActiveConnection.IssueCount; }
+            set { ActiveConnection.IssueCount = value; }
+        }
+
         public bool AllowMultipleTimers { get; set; }
 
         /// <summary>
@@ -128,13 +152,30 @@ namespace StopWatch
         public PauseAndResumeSetting PauseOnSessionLock { get; set; }
         public WorklogCommentSetting PostWorklogComment { get; set; }
 
-        public string Username { get; set; }
-        public string ApiToken { get; set; }
+        public string Username
+        {
+            get { return ActiveConnection.Username; }
+            set { ActiveConnection.Username = value; }
+        }
+
+        public string ApiToken
+        {
+            get { return ActiveConnection.ApiToken; }
+            set { ActiveConnection.ApiToken = value; }
+        }
+
         public bool FirstRun { get; set; }
 
-        public List<PersistedIssue> PersistedIssues { get; private set; }
+        public List<PersistedIssue> PersistedIssues
+        {
+            get { return ActiveConnection.PersistedIssues; }
+        }
 
-        public string StartTransitions { get; set; }
+        public string StartTransitions
+        {
+            get { return ActiveConnection.StartTransitions; }
+            set { ActiveConnection.StartTransitions = value; }
+        }
 
         public bool LoggingEnabled { get; set; }
 
@@ -232,43 +273,93 @@ namespace StopWatch
         /// Fills <see cref="ApiToken"/> from the secret store ("" if none is
         /// stored). Throws <see cref="SecretStoreException"/>; the token then stays "".
         /// </summary>
-        public async Task LoadApiTokenAsync()
+        public Task LoadApiTokenAsync()
         {
-            this.ApiToken = "";
-            this.ApiToken = await RequireSecretStore().GetAsync(SecretKeys.JiraApiToken).ConfigureAwait(false) ?? "";
+            return LoadApiTokenAsync(ActiveConnection);
+        }
+
+        public async Task LoadApiTokenAsync(JiraConnection connection)
+        {
+            connection.ApiToken = "";
+            connection.ApiToken = await RequireSecretStore().GetAsync(connection.TokenKey).ConfigureAwait(false) ?? "";
         }
 
         /// <summary>
         /// Stores <see cref="ApiToken"/> in the secret store, or removes it
         /// when empty. Throws <see cref="SecretStoreException"/>.
         /// </summary>
-        public async Task SaveApiTokenAsync()
+        public Task SaveApiTokenAsync()
         {
-            string token = this.ApiToken;
+            return SaveApiTokenAsync(ActiveConnection);
+        }
+
+        public async Task SaveApiTokenAsync(JiraConnection connection)
+        {
+            string token = connection.ApiToken;
             if (string.IsNullOrEmpty(token))
-                await RequireSecretStore().DeleteAsync(SecretKeys.JiraApiToken).ConfigureAwait(false);
+                await DeleteApiTokenAsync(connection).ConfigureAwait(false);
             else
-                await RequireSecretStore().SetAsync(SecretKeys.JiraApiToken, token).ConfigureAwait(false);
+                await RequireSecretStore().SetAsync(connection.TokenKey, token).ConfigureAwait(false);
+        }
+
+        public Task DeleteApiTokenAsync(JiraConnection connection)
+        {
+            return RequireSecretStore().DeleteAsync(connection.TokenKey);
         }
 
         /// <summary>
-        /// The raw value of the user.config ApiToken property. Only the
-        /// Windows secret store keeps its (DPAPI-protected) blob there, so
-        /// tokens saved by earlier versions stay readable.
+        /// The (DPAPI-protected) blob the Windows secret store keeps in
+        /// user.config under <paramref name="key"/>, "" if none. The original
+        /// key keeps its own property, so tokens saved by earlier versions
+        /// stay readable; the others share a JSON dictionary.
         /// </summary>
-        public static string ReadApiTokenBlob()
-        {
-            lock (Instance._writeLock)
-                return Properties.Settings.Default.ApiToken ?? "";
-        }
-
-        public static void WriteApiTokenBlob(string blob)
+        public static string ReadApiTokenBlob(string key)
         {
             lock (Instance._writeLock)
             {
-                Properties.Settings.Default.ApiToken = blob ?? "";
+                if (key == SecretKeys.JiraApiToken)
+                    return Properties.Settings.Default.ApiToken ?? "";
+
+                return ReadTokenBlobs().TryGetValue(key, out string blob) ? blob : "";
+            }
+        }
+
+        public static void WriteApiTokenBlob(string key, string blob)
+        {
+            lock (Instance._writeLock)
+            {
+                if (key == SecretKeys.JiraApiToken)
+                {
+                    Properties.Settings.Default.ApiToken = blob ?? "";
+                }
+                else
+                {
+                    Dictionary<string, string> blobs = ReadTokenBlobs();
+                    if (string.IsNullOrEmpty(blob))
+                        blobs.Remove(key);
+                    else
+                        blobs[key] = blob;
+                    Properties.Settings.Default.ApiTokens = JsonSerializer.Serialize(blobs);
+                }
+
                 Properties.Settings.Default.Save();
             }
+        }
+
+        private static Dictionary<string, string> ReadTokenBlobs()
+        {
+            string json = Properties.Settings.Default.ApiTokens;
+            try
+            {
+                if (!string.IsNullOrEmpty(json))
+                    return JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
+            }
+            catch (JsonException ex)
+            {
+                Logger.Instance.Log("The saved API tokens could not be read.", ex);
+            }
+
+            return new Dictionary<string, string>();
         }
         #endregion
 
@@ -309,9 +400,97 @@ namespace StopWatch
             return true;
         }
 
+        /// <summary>Makes another saved connection the one in use.</summary>
+        public void Activate(JiraConnection connection)
+        {
+            if (!connections.Contains(connection))
+                throw new ArgumentException("Not one of the saved connections.", nameof(connection));
+
+            ActiveConnection = connection;
+        }
+
+
+        /// <summary>
+        /// Replaces the saved connections. If the active one is no longer
+        /// among them, the first one becomes active.
+        /// </summary>
+        public void ReplaceConnections(IEnumerable<JiraConnection> replacement)
+        {
+            List<JiraConnection> list = replacement.ToList();
+            if (list.Count == 0)
+                throw new ArgumentException("At least one connection is needed.", nameof(replacement));
+
+            connections = list;
+            if (!connections.Contains(ActiveConnection))
+                ActiveConnection = connections[0];
+        }
+
+
+        internal static string WriteConnections(IEnumerable<JiraConnection> connections)
+        {
+            return JsonSerializer.Serialize(connections);
+        }
+
+
+        /// <summary>The saved connections, or null when there are none or they cannot be read.</summary>
+        internal static List<JiraConnection> ParseConnections(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+                return null;
+
+            try
+            {
+                List<JiraConnection> list = JsonSerializer.Deserialize<List<JiraConnection>>(json);
+                if (list == null || list.Count == 0 || list.Contains(null))
+                    return null;
+
+                foreach (JiraConnection connection in list)
+                    connection.PersistedIssues ??= new List<PersistedIssue>();
+
+                return list;
+            }
+            catch (JsonException ex)
+            {
+                Logger.Instance.Log("The saved Jira connections could not be read; starting from the single-connection settings.", ex);
+                return null;
+            }
+        }
+
+
+        /// <summary>
+        /// Loads the connections, turning the settings of a version that had
+        /// only one into the first of them. Those settings are left as they
+        /// were. Internal so that the migration can be tested.
+        /// </summary>
+        internal void ReadConnections()
+        {
+            Properties.Settings stored = Properties.Settings.Default;
+
+            List<JiraConnection> saved = ParseConnections(stored.JiraConnections);
+            if (saved == null)
+            {
+                saved = new List<JiraConnection>
+                {
+                    JiraConnection.FromSingleConnection(stored.JiraBaseUrl, stored.Username, stored.StartTransitions, stored.IssueCount, ReadIssues(stored.PersistedIssues))
+                };
+
+                // Still the sample URL a new installation starts with.
+                if (stored.JiraBaseUrl == stored.Properties[nameof(stored.JiraBaseUrl)].DefaultValue as string)
+                    saved[0].Name = JiraConnection.DefaultName;
+
+                stored.JiraConnections = WriteConnections(saved);
+                stored.ActiveJiraConnectionId = saved[0].Id;
+                stored.Save();
+            }
+
+            ReplaceConnections(saved);
+            Activate(saved.FirstOrDefault(c => c.Id == stored.ActiveJiraConnectionId) ?? saved[0]);
+        }
+
+
         private void ReadSettings()
         {
-            this.JiraBaseUrl = Properties.Settings.Default.JiraBaseUrl ?? "";
+            ReadConnections();
 
             this.AlwaysOnTop = Properties.Settings.Default.AlwaysOnTop;
             this.IncludeProjectName = Properties.Settings.Default.IncludeProjectName;
@@ -327,21 +506,14 @@ namespace StopWatch
             {
                 this.MinimizeBehavior = (MinimizeBehavior)Properties.Settings.Default.MinimizeBehavior;
             }
-            this.IssueCount = Properties.Settings.Default.IssueCount;
-            this.Username = Properties.Settings.Default.Username;
-            this.ApiToken = ""; // comes from the secret store, see LoadApiTokenAsync
             this.FirstRun = Properties.Settings.Default.FirstRun;
             this.SaveTimerState = (SaveTimerSetting)Properties.Settings.Default.SaveTimerState;
             this.Theme = (ThemeMode)Properties.Settings.Default.Theme;
             this.PauseOnSessionLock = (PauseAndResumeSetting)Properties.Settings.Default.PauseOnSessionLock;
             this.PostWorklogComment = (WorklogCommentSetting)Properties.Settings.Default.PostWorklogComment;
 
-            this.PersistedIssues = ReadIssues(Properties.Settings.Default.PersistedIssues);
-
             this.AllowMultipleTimers = Properties.Settings.Default.AllowMultipleTimers;
             this.MaxConcurrentTimers = Properties.Settings.Default.MaxConcurrentTimers;
-
-            this.StartTransitions = Properties.Settings.Default.StartTransitions;
 
             this.LoggingEnabled = Properties.Settings.Default.LoggingEnabled;
 
@@ -375,27 +547,22 @@ namespace StopWatch
         {
             lock (_writeLock)
             {
-                Properties.Settings.Default.JiraBaseUrl = this.JiraBaseUrl;
+                Properties.Settings.Default.JiraConnections = WriteConnections(connections);
+                Properties.Settings.Default.ActiveJiraConnectionId = ActiveConnection.Id;
 
                 Properties.Settings.Default.AlwaysOnTop = this.AlwaysOnTop;
                 Properties.Settings.Default.MinimizeToTray = this.MinimizeToTray;
                 Properties.Settings.Default.MinimizeBehavior = (int)this.MinimizeBehavior;
-                Properties.Settings.Default.IssueCount = this.IssueCount;
                 Properties.Settings.Default.IncludeProjectName = this.IncludeProjectName;
 
-                Properties.Settings.Default.Username = this.Username;
                 Properties.Settings.Default.FirstRun = this.FirstRun;
                 Properties.Settings.Default.SaveTimerState = (int)this.SaveTimerState;
                 Properties.Settings.Default.Theme = (int)this.Theme;
                 Properties.Settings.Default.PauseOnSessionLock = (int)this.PauseOnSessionLock;
                 Properties.Settings.Default.PostWorklogComment = (int)this.PostWorklogComment;
 
-                Properties.Settings.Default.PersistedIssues = WriteIssues(this.PersistedIssues);
-
                 Properties.Settings.Default.AllowMultipleTimers = this.AllowMultipleTimers;
                 Properties.Settings.Default.MaxConcurrentTimers = this.MaxConcurrentTimers;
-
-                Properties.Settings.Default.StartTransitions = this.StartTransitions;
 
                 Properties.Settings.Default.LoggingEnabled = this.LoggingEnabled;
 
@@ -542,9 +709,13 @@ namespace StopWatch
         /// </summary>
         internal Settings()
         {
-            this.PersistedIssues = new List<PersistedIssue>();
+            ActiveConnection = JiraConnection.FromSingleConnection("", "", "", 0, null);
+            connections = new List<JiraConnection> { ActiveConnection };
         }
         #endregion
+
+
+        private List<JiraConnection> connections;
 
 
         private Object _writeLock = new Object(); 

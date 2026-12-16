@@ -102,11 +102,15 @@ namespace StopWatch.Plugins
         private readonly ActiveTimerViewModel activeTimer;
         private readonly Action<string, Exception> log;
 
+        // Clearing a list does not say what was in it.
+        private readonly List<IssueViewModel> known;
+
         public PluginIssueList(IssueListViewModel issues, ActiveTimerViewModel activeTimer, Action<string, Exception> log)
         {
             this.issues = issues;
             this.activeTimer = activeTimer;
             this.log = log;
+            known = issues.Issues.ToList();
 
             issues.Issues.CollectionChanged += Issues_CollectionChanged;
         }
@@ -139,12 +143,23 @@ namespace StopWatch.Plugins
         {
             if (e.Action == NotifyCollectionChangedAction.Add && e.NewItems != null)
             {
+                known.AddRange(e.NewItems.Cast<IssueViewModel>());
                 foreach (IssueViewModel issue in e.NewItems)
                     Raise(IssueAdded, "IssueAdded", Snapshot(issue));
             }
             else if (e.Action == NotifyCollectionChangedAction.Remove && e.OldItems != null)
             {
                 foreach (IssueViewModel issue in e.OldItems)
+                {
+                    known.Remove(issue);
+                    Raise(IssueRemoved, "IssueRemoved", Snapshot(issue));
+                }
+            }
+            else if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                List<IssueViewModel> removed = known.ToList();
+                known.Clear();
+                foreach (IssueViewModel issue in removed)
                     Raise(IssueRemoved, "IssueRemoved", Snapshot(issue));
             }
         }
@@ -224,6 +239,7 @@ namespace StopWatch.Plugins
 
         public Task<bool> AddWorklogAsync(string key, DateTimeOffset startTime, TimeSpan timeSpent, string comment, PluginEstimateUpdate estimateUpdate, string estimateValue)
         {
+            IJiraOperations jira = this.jira.Pinned();
             return Task.Run(() =>
             {
                 try
@@ -241,6 +257,7 @@ namespace StopWatch.Plugins
 
         public Task<IReadOnlyList<PluginSubtask>> GetSubtasksAsync(string parentKey)
         {
+            IJiraOperations jira = this.jira.Pinned();
             return Task.Run<IReadOnlyList<PluginSubtask>>(() =>
             {
                 try
@@ -269,6 +286,7 @@ namespace StopWatch.Plugins
 
         public Task<string> CreateSubtaskAsync(string parentKey, string summary, string issueTypeName)
         {
+            IJiraOperations jira = this.jira.Pinned();
             return Task.Run(() =>
             {
                 try
@@ -312,6 +330,7 @@ namespace StopWatch.Plugins
 
         public Task<IReadOnlyList<string>> GetSubtaskTypesAsync(string projectKey)
         {
+            IJiraOperations jira = this.jira.Pinned();
             return Task.Run<IReadOnlyList<string>>(() =>
             {
                 try
@@ -335,6 +354,7 @@ namespace StopWatch.Plugins
 
         public Task<bool> AddCommentAsync(string key, string comment)
         {
+            IJiraOperations jira = this.jira.Pinned();
             return Task.Run(() =>
             {
                 try

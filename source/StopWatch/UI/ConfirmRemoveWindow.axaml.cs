@@ -27,11 +27,12 @@ using Avalonia.Interactivity;
 namespace StopWatch
 {
     /// <summary>
-    /// Asks for confirmation before a row that still has time not loaded to
-    /// Jira is removed. Cancel is both the default (Enter) and the escape
+    /// Asks for confirmation before something discards time not loaded to
+    /// Jira: removing a row or a connection, or changing connection while
+    /// timers are set to reset. Cancel is both the default (Enter) and the escape
     /// (Esc) button, so neither key discards the time.
     ///
-    /// Closes with true to confirm the removal, false to cancel.
+    /// Closes with true to confirm, false to cancel.
     /// </summary>
     internal partial class ConfirmRemoveWindow : Window
     {
@@ -44,20 +45,28 @@ namespace StopWatch
 
 
         public ConfirmRemoveWindow(string issueKey, TimeSpan pendingTime, bool running)
+            : this(
+                "Remove issue row",
+                $"{(string.IsNullOrEmpty(issueKey) ? "This row" : issueKey)} has {JiraTimeHelpers.TimeSpanToDisplayTime(pendingTime)} that hasn't been loaded to Jira. Remove it anyway?",
+                "Remove")
+        {
+            tbRunning.IsVisible = running;
+        }
+
+
+        public ConfirmRemoveWindow(string title, string message, string confirmText)
             : this()
         {
-            string time = JiraTimeHelpers.TimeSpanToDisplayTime(pendingTime);
-            tbMessage.Text = string.IsNullOrEmpty(issueKey)
-                ? $"This row has {time} that hasn't been loaded to Jira. Remove it anyway?"
-                : $"{issueKey} has {time} that hasn't been loaded to Jira. Remove it anyway?";
-            tbRunning.IsVisible = running;
+            Title = title;
+            tbMessage.Text = message;
+            btnRemove.Content = confirmText;
 
             Opened += (s, e) =>
             {
                 if (OperatingSystem.IsWindows())
                     NativeMethods.SetTitleBarDarkMode(this, StopWatch.Theme.Current.Mode == ThemeMode.Dark);
 
-                // Enter must land on Cancel, never on Remove.
+                // Enter must land on Cancel, never on the other button.
                 btnCancel.Focus();
             };
         }

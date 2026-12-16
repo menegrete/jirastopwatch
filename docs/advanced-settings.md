@@ -13,14 +13,19 @@ All of these live in the Settings window (the button next to the connection stat
 - **Copy buttons copy** — what the copy buttons and `Ctrl+C` put on the clipboard: **Issue key** (the default) or **Issue URL**. `Shift+click` on a copy button, or `Ctrl+Shift+C`, copies the other one. Without a **JIRA base url**, the key is always copied.
 - **Max. display issues** — how many issue rows you can have at once (1–40).
 
+## Connection options
+
+These belong to the connection selected at the top of the **Connection** tab; see [Basic setup](basic-setup.md) for the rest of them.
+
+- **Possible state changes when pressing play** — a list of Jira workflow transition names (one per line). When you start a timer, Jira StopWatch looks for a matching available transition on that issue and triggers it automatically — handy for moving an issue to "In Progress" the moment you start working on it.
+
 ## General options
 
 - **Allow running multiple timers simultaneously** — when off (the default), starting a timer pauses any other running timer. When on, several timers can run at once.
   - **Max. simultaneous timers** — caps how many can run concurrently when multiple timers are allowed (2–20).
-- **Save timer states on program exit** — what happens to running/accumulated time when you close the app: reset everything, save the tracked time and pause, or save the tracked time and keep the active timer running.
+- **Save timer states on program exit** — what happens to running/accumulated time when you close the app: reset everything, save the tracked time and pause, or save the tracked time and keep the active timer running. The same happens to the timers of a Jira connection when you switch to another one.
 - **Pause timer on session lock** — whether locking your Windows session (Win+L) pauses the active timer, and whether unlocking resumes it.
 - **How to post the worklog comment** — whether your worklog comment is posted only as part of the worklog, only as a separate issue comment, or both.
-- **Possible state changes when pressing play** — a list of Jira workflow transition names (one per line). When you start a timer, Jira StopWatch looks for a matching available transition on that issue and triggers it automatically — handy for moving an issue to "In Progress" the moment you start working on it.
 
 ## Updates
 

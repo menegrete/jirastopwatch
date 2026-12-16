@@ -18,18 +18,16 @@ namespace StopWatch
             if (settings == null)
                 throw new ArgumentNullException("settings");
 
-            JiraApiRequestFactory = new JiraApiRequestFactory(new RestRequestFactory());
+            this.settings = settings;
 
-            RestClientFactory = new RestClientFactory();
-            RestClientFactory.BaseUrl = settings.JiraBaseUrl;
+            JiraClient = NewJiraClient();
+            activeJira = new ActiveJiraOperations(JiraClient);
 
-            JiraClient = new JiraClient(JiraApiRequestFactory, new JiraApiRequester(RestClientFactory, JiraApiRequestFactory));
-
-            JiraService = new IssueJiraService(JiraClient, settings);
+            JiraService = new IssueJiraService(activeJira, settings);
 
             Action<string, Exception> log = (message, ex) => Logger.Instance.Log(message, ex);
 
-            PluginJira = new PluginJiraApi(JiraService, JiraClient, log);
+            PluginJira = new PluginJiraApi(JiraService, activeJira, log);
             TimeLoadRegistry = new TimeLoadRegistry();
             TimeLoad = new TimeLoadPipeline(JiraService, TimeLoadRegistry, PluginJira, log);
 
@@ -39,10 +37,32 @@ namespace StopWatch
         }
 
 
-        public JiraApiRequestFactory JiraApiRequestFactory { get; private set; }
+        /// <summary>
+        /// Starts over with a client for the active connection, still without
+        /// credentials. The previous client is left alone, so whatever it was
+        /// doing ends at the Jira it started with.
+        /// </summary>
+        public void ReplaceJiraClient()
+        {
+            JiraClient = NewJiraClient();
+            activeJira.Current = JiraClient;
+        }
 
-        public RestClientFactory RestClientFactory { get; private set; }
 
+        private JiraClient NewJiraClient()
+        {
+            var requestFactory = new JiraApiRequestFactory(new RestRequestFactory());
+            var clientFactory = new RestClientFactory { BaseUrl = settings.JiraBaseUrl };
+
+            return new JiraClient(requestFactory, new JiraApiRequester(clientFactory, requestFactory));
+        }
+
+
+        private readonly Settings settings;
+        private readonly ActiveJiraOperations activeJira;
+
+
+        /// <summary>The client of the active connection. Replaced on every change: do not keep it.</summary>
         public JiraClient JiraClient { get; private set; }
 
         public IssueJiraService JiraService { get; private set; }

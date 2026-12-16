@@ -43,12 +43,15 @@ namespace StopWatch
         }
 
 
-        public bool Authenticate(string username, string apiToken)
+        /// <summary>
+        /// Sets the credentials and reads the server's time tracking
+        /// configuration with them; null when that fails.
+        /// </summary>
+        public TimeTrackingConfiguration Authenticate(string username, string apiToken)
         {
             SessionValid = false;
             jiraApiRequester.SetAuthentication(username, apiToken);
-            JiraTimeHelpers.Configuration = GetTimeTrackingConfiguration();
-            return JiraTimeHelpers.Configuration != null;
+            return GetTimeTrackingConfiguration();
         }
 
 

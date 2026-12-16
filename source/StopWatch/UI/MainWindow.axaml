@@ -586,6 +586,23 @@
                            Margin="8,0,0,0"
                            PointerReleased="lblConnectionStatus_Click" />
 
+                <!-- Only shown with two or more connections; see
+                     MainWindow.UpdateConnectionSelector. -->
+                <ComboBox DockPanel.Dock="Left"
+                          x:Name="cbConnections"
+                          VerticalAlignment="Center"
+                          Margin="8,0,0,0"
+                          MaxWidth="170"
+                          ToolTip.ShowOnDisabled="True"
+                          IsVisible="False"
+                          SelectionChanged="cbConnections_SelectionChanged">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
                 <!-- Shown once an auto-update has been downloaded and
                      verified; stays hidden otherwise. See MainWindow's
                      CheckForUpdatesAsync. -->

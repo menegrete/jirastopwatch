@@ -23,6 +23,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -49,13 +50,22 @@ namespace StopWatch
         }
 
 
-        public SettingsWindow(Settings settings)
+        /// <param name="pendingTimeOf">The time a connection holds that has not been loaded to Jira.</param>
+        /// <param name="activeLocked">Whether the active connection must stay as it is, because a time load is using it.</param>
+        public SettingsWindow(Settings settings, Func<JiraConnection, TimeSpan> pendingTimeOf, bool activeLocked)
             : this()
         {
             if (settings == null)
                 throw new ArgumentNullException("settings");
 
             this.settings = settings;
+            this.pendingTimeOf = pendingTimeOf;
+            this.activeLocked = activeLocked;
+
+            Connections = new JiraConnectionEditor(settings);
+            cbConnections.ItemsSource = Connections.Drafts;
+            cbConnections.SelectionChanged += (s, e) => ShowSelectedConnection();
+            cbConnections.SelectedItem = Connections.ActiveDraft;
 
             Opened += SettingsWindow_Opened;
             lnkApiToken.PointerPressed += (s, e) => AppInfo.OpenUrl("https://id.atlassian.com/manage/api-tokens");
@@ -67,10 +77,6 @@ namespace StopWatch
             // minimize-behavior): Windows and Linux. Taskbar Widget and its
             // monitor selector are Windows-only (spec taskbar-widget-view).
             gridMinimizeBehavior.IsVisible = OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
-
-            tbJiraBaseUrl.Text = settings.JiraBaseUrl;
-            tbUsername.Text = settings.Username;
-            tbApiToken.Text = settings.ApiToken;
 
             cbAlwaysOnTop.IsChecked = settings.AlwaysOnTop;
             cbAllowMultipleTimers.IsChecked = settings.AllowMultipleTimers;
@@ -125,21 +131,33 @@ namespace StopWatch
             cbMinimizeBehavior.SelectionChanged += (s, e) => ApplyMinimizeBehaviorGating();
             cbAllowMultipleTimers.IsCheckedChanged += (s, e) => ApplyMinimizeBehaviorGating();
 
-            tbStartTransitions.Text = settings.StartTransitions;
-
             tbMaxIssues.Text = settings.MaxIssues.ToString();
             tbMaxIssues.TextChanged += (s, e) => tbMaxIssues.Classes.Set("invalid", !IsInRange(tbMaxIssues.Text, MinIssues, MaxIssues));
             tbMaxConcurrentTimers.TextChanged += (s, e) => tbMaxConcurrentTimers.Classes.Set("invalid", !IsInRange(tbMaxConcurrentTimers.Text, MinConcurrentTimers, MaxConcurrentTimersLimit));
         }
+
+
+        /// <summary>
+        /// The connections as edited here. Unlike the other settings they are
+        /// not written on OK: the caller applies them, because that may
+        /// replace the list of issues it is showing.
+        /// </summary>
+        public JiraConnectionEditor Connections { get; private set; }
         #endregion
 
 
         #region private eventhandlers
         private void btnOk_Click(object sender, RoutedEventArgs e)
         {
-            settings.JiraBaseUrl = tbJiraBaseUrl.Text;
-            settings.Username = tbUsername.Text;
-            settings.ApiToken = tbApiToken.Text;
+            (JiraConnectionDraft invalid, string error) = Connections.Validate();
+            if (invalid != null)
+            {
+                tabsSettings.SelectedIndex = 0;
+                cbConnections.SelectedItem = invalid;
+                tbConnectionName.Focus();
+                MessageDialog.Show(this, error, "Connections").FireAndForget();
+                return;
+            }
 
             settings.AlwaysOnTop = cbAlwaysOnTop.IsChecked == true;
             settings.AllowMultipleTimers = cbAllowMultipleTimers.IsChecked == true;
@@ -171,8 +189,6 @@ namespace StopWatch
                 settings.TaskbarWidgetMonitor = (int)selectedMonitor.Tag;
             else if (OperatingSystem.IsWindows())
                 settings.TaskbarWidgetMonitor = 0;
-
-            settings.StartTransitions = tbStartTransitions.Text;
 
             settings.MaxIssues = ParsedMaxIssues;
 
@@ -221,6 +237,20 @@ namespace StopWatch
         }
 
 
+        private void btnAddConnection_Click(object sender, RoutedEventArgs e)
+        {
+            cbConnections.SelectedItem = Connections.Add();
+            tbConnectionName.Focus();
+            tbConnectionName.SelectAll();
+        }
+
+
+        private void btnRemoveConnection_Click(object sender, RoutedEventArgs e)
+        {
+            RemoveConnectionAsync(SelectedConnection).FireAndForget();
+        }
+
+
         private void MaxIssuesUp_Click(object sender, RoutedEventArgs e)
         {
             StepMaxIssues(1);
@@ -242,6 +272,92 @@ namespace StopWatch
         private void MaxConcurrentTimersDown_Click(object sender, RoutedEventArgs e)
         {
             StepMaxConcurrentTimers(-1);
+        }
+        #endregion
+
+
+        #region connections
+        private JiraConnectionDraft SelectedConnection
+        {
+            get { return cbConnections.SelectedItem as JiraConnectionDraft; }
+        }
+
+
+        private void ShowSelectedConnection()
+        {
+            JiraConnectionDraft draft = SelectedConnection;
+            if (draft == null)
+                return;
+
+            panelConnection.DataContext = draft;
+
+            bool locked = activeLocked && Connections.IsActive(draft);
+            panelConnection.IsEnabled = !locked;
+            tbConnectionLocked.IsVisible = locked;
+            btnRemoveConnection.IsEnabled = Connections.CanRemove && !locked;
+
+            tbApiToken.IsEnabled = draft != loadingToken;
+            if (draft.NeedsToken)
+                LoadTokenAsync(draft).FireAndForget();
+        }
+
+
+        /// <summary>
+        /// Fills in the token of a connection that is not active, which
+        /// nobody has needed until now. If it cannot be read the field stays
+        /// empty, and only what the user types there is saved.
+        /// </summary>
+        private async Task LoadTokenAsync(JiraConnectionDraft draft)
+        {
+            JiraConnection connection = Connections.SavedConnection(draft);
+
+            draft.NeedsToken = false;
+            loadingToken = draft;
+            tbApiToken.IsEnabled = false;
+
+            try
+            {
+                await settings.LoadApiTokenAsync(connection);
+                draft.SavedApiToken = connection.ApiToken;
+                draft.ApiToken = connection.ApiToken;
+            }
+            catch (SecretStoreException ex)
+            {
+                MessageDialog.Show(this, ex.Message, "Jira API token").FireAndForget();
+            }
+            finally
+            {
+                if (loadingToken == draft)
+                    loadingToken = null;
+                if (SelectedConnection == draft)
+                    tbApiToken.IsEnabled = true;
+            }
+        }
+
+
+        private async Task RemoveConnectionAsync(JiraConnectionDraft draft)
+        {
+            if (draft == null || !Connections.CanRemove)
+                return;
+
+            JiraConnection saved = Connections.SavedConnection(draft);
+            TimeSpan pending = saved == null ? TimeSpan.Zero : pendingTimeOf(saved);
+
+            if (pending > TimeSpan.Zero)
+            {
+                var dialog = new ConfirmRemoveWindow(
+                    "Remove connection",
+                    $"{draft.Name} has {JiraTimeHelpers.TimeSpanToDisplayTime(pending)} that hasn't been loaded to Jira. Remove it anyway?",
+                    "Remove");
+                if (await dialog.ShowDialog<bool?>(this) != true)
+                    return;
+            }
+
+            Connections.Remove(draft);
+            cbConnections.SelectedItem = Connections.ActiveDraft ?? Connections.Drafts[0];
+
+            // The selection may have been there already.
+            ShowSelectedConnection();
         }
         #endregion
 
@@ -428,6 +544,9 @@ namespace StopWatch
 
         #region private members
         private readonly Settings settings;
+        private readonly Func<JiraConnection, TimeSpan> pendingTimeOf;
+        private readonly bool activeLocked;
+        private JiraConnectionDraft loadingToken;
         private readonly MinimizeBehavior initialMinimizeBehavior;
 
         private const int MinIssues = 1;

@@ -406,5 +406,41 @@ namespace StopWatch.Properties {
                 this["CopyFormat"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string JiraConnections {
+            get {
+                return ((string)(this["JiraConnections"]));
+            }
+            set {
+                this["JiraConnections"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string ActiveJiraConnectionId {
+            get {
+                return ((string)(this["ActiveJiraConnectionId"]));
+            }
+            set {
+                this["ActiveJiraConnectionId"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string ApiTokens {
+            get {
+                return ((string)(this["ApiTokens"]));
+            }
+            set {
+                this["ApiTokens"] = value;
+            }
+        }
     }
 }

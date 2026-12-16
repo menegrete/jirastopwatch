@@ -284,6 +284,32 @@ namespace StopWatchTest
             Assert.That(logged, Has.Some.Contain("IssueAdded"));
             Assert.That(facade.GetIssues().Select(i => i.Key), Is.EqualTo(new[] { "AB-1" }));
         }
+
+
+        [Test]
+        public void IssueList_ChangingConnection_RemovesTheOldRowsAndThenAddsTheNew()
+        {
+            var settings = new Settings { MaxIssues = 10 };
+            var issues = new IssueListViewModel(settings);
+            var facade = new PluginIssueList(issues, new ActiveTimerViewModel(() => issues.Issues.Cast<ITimerSource>()), (m, e) => logged.Add(m));
+            issues.Add().IssueKey = "AB-1";
+            issues.Add().IssueKey = "AB-2";
+            JiraConnection other = JiraConnection.Create();
+            other.IssueCount = 3;
+            other.PersistedIssues.AddRange(new[] { "X-1", "X-2", "X-3" }.Select(k => new PersistedIssue { Key = k }));
+            settings.ReplaceConnections(settings.Connections.Append(other));
+
+            var events = new List<string>();
+            facade.IssueAdded += (s, e) => events.Add("+" + e.Issue.Key);
+            facade.IssueRemoved += (s, e) => events.Add("-" + e.Issue.Key);
+
+            issues.LeaveConnection();
+            settings.Activate(other);
+            issues.EnterConnection();
+
+            Assert.That(events, Is.EqualTo(new[] { "-AB-1", "-AB-2", "+X-1", "+X-2", "+X-3" }));
+            Assert.That(facade.GetIssues().Select(i => i.Key), Is.EqualTo(new[] { "X-1", "X-2", "X-3" }));
+        }
         #endregion
     }
 }
