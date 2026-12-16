@@ -39,7 +39,7 @@ See the full list in [Keyboard shortcuts](keyboard-shortcuts.md).
 
 ## Switching between Jira connections
 
-With two or more [connections](basic-setup.md#using-more-than-one-jira), a selector appears next to the connection status. Each connection has its own issue rows, and switching works like closing the app and opening it again with the other connection: **Save timer states on program exit** decides what happens to the timers you leave behind (see [Advanced settings](advanced-settings.md)).
+With two or more [connections](basic-setup.md#using-more-than-one-jira), a selector appears between the settings button and the connection status. Each connection has its own issue rows, and switching works like closing the app and opening it again with the other connection: **Save timer states on program exit** decides what happens to the timers you leave behind (see [Advanced settings](advanced-settings.md)).
 
 - If that setting resets the timers, you're asked to confirm before losing time that hasn't been loaded to Jira.
 - If it keeps the active timer running, the timer goes on while you work in the other connection. Unless multiple timers are allowed, starting a timer there pauses it.

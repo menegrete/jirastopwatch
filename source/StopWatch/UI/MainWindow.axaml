@@ -580,12 +580,6 @@
                                FontSize="14" />
                 </Button>
 
-                <TextBlock DockPanel.Dock="Left"
-                           x:Name="lblConnectionStatus"
-                           VerticalAlignment="Center"
-                           Margin="8,0,0,0"
-                           PointerReleased="lblConnectionStatus_Click" />
-
                 <!-- Only shown with two or more connections; see
                      MainWindow.UpdateConnectionSelector. -->
                 <ComboBox DockPanel.Dock="Left"
@@ -602,6 +596,12 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
+
+                <TextBlock DockPanel.Dock="Left"
+                           x:Name="lblConnectionStatus"
+                           VerticalAlignment="Center"
+                           Margin="8,0,0,0"
+                           PointerReleased="lblConnectionStatus_Click" />
 
                 <!-- Shown once an auto-update has been downloaded and
                      verified; stays hidden otherwise. See MainWindow's

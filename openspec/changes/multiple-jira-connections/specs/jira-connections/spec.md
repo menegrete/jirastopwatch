@@ -72,7 +72,7 @@ Las filas SHALL pertenecer a la conexión en la que se agregaron y SHALL mostrar
 
 ### Requirement: El usuario cambia la conexión activa desde la ventana principal
 
-La ventana principal SHALL ofrecer un selector con los nombres de las conexiones junto al estado de conexión, visible solo cuando hay dos o más. Elegir una SHALL activarla sin reiniciar la aplicación: se muestran sus filas y se inicia su sesión en Jira.
+La ventana principal SHALL ofrecer un selector con los nombres de las conexiones entre el botón de Settings y el estado de conexión, visible solo cuando hay dos o más. Elegir una SHALL activarla sin reiniciar la aplicación: se muestran sus filas y se inicia su sesión en Jira.
 
 #### Scenario: Cambio de conexión
 

@@ -41,7 +41,7 @@
 
 ## 7. Selector en la ventana principal
 
-- [x] 7.1 Agregar el selector junto a `lblConnectionStatus`, visible con dos o más conexiones, y el flujo de cambio del diseño. Verificar en la app que se muestran las filas de la otra conexión, que se conecta, que la última elegida se conserva al reiniciar y que se ve bien en ambos temas y con el ancho mínimo.
+- [x] 7.1 Agregar el selector entre `btnSettings` y `lblConnectionStatus`, visible con dos o más conexiones, y el flujo de cambio del diseño. Verificar en la app que se muestran las filas de la otra conexión, que se conecta, que la última elegida se conserva al reiniciar y que se ve bien en ambos temas y con el ancho mínimo.
 - [x] 7.2 Pedir confirmación cuando el cambio borraría tiempo pendiente. Verificar en la app confirmar, cancelar (el selector vuelve a la activa) y que con las otras opciones de cierre no se pregunta.
 - [ ] 7.3 Deshabilitar el selector durante una carga, con el motivo en el tooltip. Verificar en la app, con el tooltip visible sobre el control deshabilitado. Pendiente: ver el tooltip sobre el control deshabilitado.
 - [x] 7.4 Documentar el selector y el efecto de la opción de cierre en `docs/usage.md` y `docs/advanced-settings.md`. Verificar que los textos coinciden con los de la app.
@@ -49,13 +49,13 @@
 ## 8. Verificación integral
 
 - [x] 8.1 Correr `dotnet build StopWatch.sln` y `dotnet test StopWatch.sln --settings .runsettings`. Verificar 0 warnings y 0 tests fallidos.
-- [ ] 8.2 Abrir el PR a `main` con `Closes #74` al inicio. Verificar que el CI pasa en Windows y Linux y que `gh pr view --json closingIssuesReferences` incluye el #74.
+- [x] 8.2 Abrir el PR a `main` con `Closes #74` al inicio. Verificar que el CI pasa en Windows y Linux y que `gh pr view --json closingIssuesReferences` incluye el #74.
 
 ## 9. Beta y prueba antes del release
 
 El PR queda abierto durante toda esta etapa: mergearlo a `main` publica la versión estable.
 
-- [ ] 9.1 Confirmar que no hay otra rama `rc*` en `origin` y publicar la rama del PR como `rc-multiple-connections`. Verificar que GitHub publicó `X.Y.0-rc.1` como pre-release, con los ocho assets, y que `releases/latest` sigue en la versión estable.
+- [x] 9.1 Confirmar que no hay otra rama `rc*` en `origin` y publicar la rama del PR como `rc-multiple-connections`. Verificar que GitHub publicó `X.Y.0-rc.1` como pre-release, con los ocho assets, y que `releases/latest` sigue en la versión estable.
 - [ ] 9.2 Actualizar a la beta desde la versión estable, con una conexión, token y filas con tiempo. Verificar que se conecta sin pedir el token y conserva las filas.
 - [ ] 9.3 Con dos conexiones que tengan una fila con el mismo key, cargar tiempo en una. Verificar que el worklog llega solo a ese Jira y que la otra fila conserva su tiempo.
 - [ ] 9.4 Repetir en Linux Mint el cambio de conexión y el guardado y borrado de tokens. Verificar que el llavero tiene una entrada por conexión.
