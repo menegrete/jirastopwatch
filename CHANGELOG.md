@@ -11,6 +11,16 @@ Entries for versions released before this file existed are not
 reconstructed here — see `git log` and the archived proposals under
 `openspec/changes/archive/` for that history.
 
+## [4.2.0](https://github.com/menegrete/jirastopwatch/compare/v4.1.0...v4.2.0) (2026-12-16)
+
+### Added
+
+* save several Jira connections and switch between them ([c6fa1af](https://github.com/menegrete/jirastopwatch/commit/c6fa1af6581e9fa1be61db217ef4f023af340e5a))
+
+### Fixed
+
+* place the connection selector before the connection status ([f928346](https://github.com/menegrete/jirastopwatch/commit/f92834627a7fb693b220c078ec6014579e37948c))
+
 ## [4.1.0](https://github.com/menegrete/jirastopwatch/compare/v4.0.2...v4.1.0) (2026-12-15)
 
 ### Added
