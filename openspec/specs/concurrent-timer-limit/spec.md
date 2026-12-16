@@ -33,7 +33,8 @@ corriendo ya alcanzó el máximo configurado, arrancar o reanudar un timer
 adicional SHALL NO tener efecto: ese timer permanece pausado y los que ya
 estaban corriendo no cambian. Esta regla SHALL aplicarse por igual sin
 importar si el intento de arrancarlo ocurre en la ventana principal o en la
-vista mini.
+vista mini. La cantidad SHALL incluir los timers que siguen corriendo en
+conexiones a Jira que no están activas.
 
 La aplicación SHALL comunicar por qué el intento no tuvo efecto.
 
@@ -64,3 +65,10 @@ La aplicación SHALL comunicar por qué el intento no tuvo efecto.
   pausa uno de ellos
 - **THEN** el usuario puede arrancar otro timer distinto sin que se pause
   ninguno de los que quedaron corriendo
+
+#### Scenario: Timers corriendo en otra conexión
+
+- **WHEN** el máximo configurado es 3, hay 1 timer corriendo en una conexión
+  no activa y 2 en la activa, y el usuario intenta arrancar otro
+- **THEN** ese timer no arranca
+- **AND** los tres que ya corrían siguen corriendo sin cambios
