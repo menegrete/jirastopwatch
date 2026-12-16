@@ -51,23 +51,23 @@ namespace StopWatchTest
         }
 
 
-        [Test, Description("Authenticate returns true on successful authentication")]
-        public void Authenticate_OnSuccess_It_Returns_True()
+        [Test, Description("Authenticate returns the server's time tracking configuration on success")]
+        public void Authenticate_OnSuccess_It_Returns_The_Configuration()
         {
             var jiraConfig = new JiraConfiguration()
             {
                 timeTrackingConfiguration = new TimeTrackingConfiguration()
             };
             jiraApiRequesterMock.Setup(m => m.DoAuthenticatedRequest<JiraConfiguration>(It.IsAny<RestRequest>())).Returns(jiraConfig);
-            Assert.That(jiraClient.Authenticate("myuser", "myapitoken"), Is.True);
+            Assert.That(jiraClient.Authenticate("myuser", "myapitoken"), Is.SameAs(jiraConfig.timeTrackingConfiguration));
         }
 
 
-        [Test, Description("Authenticate returns false on unsuccessful authentication")]
-        public void Authenticate_OnFailure_It_Returns_False()
+        [Test, Description("Authenticate returns null on unsuccessful authentication")]
+        public void Authenticate_OnFailure_It_Returns_Null()
         {
             jiraApiRequesterMock.Setup(m => m.DoAuthenticatedRequest<JiraConfiguration>(It.IsAny<RestRequest>())).Throws<RequestDeniedException>();
-            Assert.That(jiraClient.Authenticate("myuser", "myapitoken"), Is.False);
+            Assert.That(jiraClient.Authenticate("myuser", "myapitoken"), Is.Null);
         }
 
 

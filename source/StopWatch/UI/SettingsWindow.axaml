@@ -33,6 +33,10 @@
         <DataTemplate x:Key="ChoiceTemplate">
             <TextBlock Text="{Binding Text}" />
         </DataTemplate>
+
+        <DataTemplate x:Key="ConnectionTemplate">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
     </Window.Resources>
 
     <DockPanel Margin="16">
@@ -55,15 +59,51 @@
             <TabItem Header="Connection">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,12,12,0">
-                        <TextBlock Text="JIRA base url" />
-                        <TextBox x:Name="tbJiraBaseUrl" Margin="0,3,0,8" />
+                        <!-- Picks the connection to edit, not the one in use:
+                             that one is chosen in the main window. -->
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <ComboBox Grid.Column="0" x:Name="cbConnections" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource ConnectionTemplate}" />
+                            <Button Grid.Column="1" x:Name="btnAddConnection" Content="Add" Margin="8,0,0,0" Click="btnAddConnection_Click" />
+                            <Button Grid.Column="2" x:Name="btnRemoveConnection" Content="Remove" Margin="8,0,0,0" Click="btnRemoveConnection_Click" />
+                        </Grid>
 
-                        <TextBlock Text="Username" />
-                        <TextBox x:Name="tbUsername" Margin="0,3,0,8" />
+                        <TextBlock x:Name="tbConnectionLocked"
+                                   Classes="muted"
+                                   Margin="0,6,0,0"
+                                   TextWrapping="Wrap"
+                                   Text="This connection can't be changed while time is being loaded to Jira."
+                                   IsVisible="False" />
 
-                        <TextBlock Text="API Token" />
-                        <TextBox x:Name="tbApiToken" PasswordChar="*" Margin="0,3,0,3" />
-                        <TextBlock x:Name="lnkApiToken" Classes="link" Text="Get an API Token" HorizontalAlignment="Left" />
+                        <Border Classes="divider" />
+
+                        <!-- Its DataContext is the JiraConnectionDraft picked above. -->
+                        <StackPanel x:Name="panelConnection">
+                            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                                <TextBlock Grid.Row="0" Text="Name" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="tbConnectionName" Margin="0,3" Text="{Binding Name, Mode=TwoWay}" />
+
+                                <TextBlock Grid.Row="1" Text="JIRA base url" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="tbJiraBaseUrl" Margin="0,3" Text="{Binding BaseUrl, Mode=TwoWay}" />
+
+                                <TextBlock Grid.Row="2" Text="Username" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="tbUsername" Margin="0,3" Text="{Binding Username, Mode=TwoWay}" />
+
+                                <TextBlock Grid.Row="3" Text="API Token" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="3" Grid.Column="1" x:Name="tbApiToken" PasswordChar="*" Margin="0,3" Text="{Binding ApiToken, Mode=TwoWay}" />
+                            </Grid>
+                            <TextBlock x:Name="lnkApiToken" Classes="link" Text="Get an API Token" HorizontalAlignment="Left" Margin="110,0,0,0" />
+
+                            <TextBlock Text="Possible state changes when pressing play (seperate by newline)"
+                                       Margin="0,8,0,0"
+                                       TextWrapping="Wrap" />
+                            <TextBox x:Name="tbStartTransitions"
+                                     Margin="0,3,0,0"
+                                     Height="60"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     Text="{Binding StartTransitions, Mode=TwoWay}" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -169,16 +209,6 @@
                             <TextBlock Grid.Column="0" Text="How to post the worklog comment" TextWrapping="Wrap" />
                             <ComboBox Grid.Column="1" x:Name="cbPostWorklogComment" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource ChoiceTemplate}" />
                         </Grid>
-
-                        <TextBlock Text="Possible state changes when pressing play (seperate by newline)"
-                                   Margin="0,8,0,0"
-                                   TextWrapping="Wrap" />
-                        <TextBox x:Name="tbStartTransitions"
-                                 Margin="0,3,0,0"
-                                 Height="60"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"
-                                 VerticalContentAlignment="Top" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

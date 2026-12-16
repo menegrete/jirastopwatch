@@ -24,7 +24,7 @@
                     HorizontalAlignment="Right"
                     Spacing="8"
                     Margin="0,16,0,0">
-            <Button Content="Remove" Click="btnRemove_Click" />
+            <Button x:Name="btnRemove" Content="Remove" Click="btnRemove_Click" />
             <Button x:Name="btnCancel" Content="Cancel" IsDefault="True" IsCancel="True" Click="btnCancel_Click" />
         </StackPanel>
     </StackPanel>

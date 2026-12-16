@@ -10,9 +10,15 @@ The first time you run Jira StopWatch, the Settings window opens automatically. 
 
 These three fields are all that's needed to connect — Jira StopWatch authenticates with standard HTTP Basic auth, so the same setup works for both Jira Cloud and Jira Server/Data Center.
 
-The API token is encrypted at rest using Windows DPAPI, tied to your Windows user account — it's never stored in plain text.
+The API token is never stored in plain text: on Windows it's encrypted with DPAPI, tied to your Windows user account, and on Linux it's kept in the system keyring.
 
 Click **OK** to save and connect (Cancel discards any changes). You can reopen this dialog any time from the settings button in the main window.
+
+## Using more than one Jira
+
+To work with several Jira instances or accounts, click **Add** in the **Connection** tab and fill in the fields for each one, with a **Name** to tell them apart. The list at the top of the tab picks the connection you're editing; **Remove** deletes it, along with its issue rows.
+
+Only one connection is in use at a time. See [Switching between Jira connections](usage.md#switching-between-jira-connections).
 
 ## Checking your connection
 

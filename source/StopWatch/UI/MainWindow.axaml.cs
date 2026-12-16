@@ -85,11 +85,11 @@ namespace StopWatch
             // "Theme" is Avalonia's Control.Theme.)
             StopWatch.Theme.Current = StopWatch.Theme.ForMode(settings.Theme);
 
-            restClientFactory = composition.RestClientFactory;
-            jiraClient = composition.JiraClient;
+            this.composition = composition;
             jiraService = composition.JiraService;
             timeLoad = composition.TimeLoad;
             timeLoad.Notifier = new TimeLoadNotifier(this);
+            timeLoad.IsLoadingChanged += (s, e) => Dispatcher.UIThread.Post(UpdateConnectionSelectorState);
 
             issues = composition.Issues;
             issues.TimerStarted += issues_TimerStarted;
@@ -107,6 +107,11 @@ namespace StopWatch
             ApplyDensity();
             GlyphButtonHelpers.ApplyCopyToolTips(this, settings);
             GlyphButtonHelpers.TrackShiftClick(this);
+
+            // The wheel would otherwise step through the connections of a
+            // closed, focused selector, changing connection by accident.
+            cbConnections.AddHandler(PointerWheelChangedEvent, (s, e) => e.Handled = !cbConnections.IsDropDownOpen, RoutingStrategies.Tunnel);
+            UpdateConnectionSelector();
 
             // Given a real width (and, where there is one, a position) before
             // the window is ever shown, so that SizeToContent stays
@@ -212,7 +217,10 @@ namespace StopWatch
             // As before, only the first running row is paused and remembered.
             IssueViewModel issue = issues.Running.FirstOrDefault();
             if (issue == null)
+            {
+                issues.Background.PauseForLock();
                 return;
+            }
 
             lastRunningIssue = issue;
             issue.Pause();
@@ -224,6 +232,8 @@ namespace StopWatch
         {
             if (settings.PauseOnSessionLock != PauseAndResumeSetting.PauseAndResume)
                 return;
+
+            issues.Background.ResumeAfterLock();
 
             if (lastRunningIssue == null)
                 return;
@@ -1094,6 +1104,133 @@ namespace StopWatch
         #endregion
 
 
+        #region connections
+        /// <summary>
+        /// Whether time is on its way to Jira. The row is only reset once the
+        /// load ends, so its connection has to stay on screen until then.
+        /// </summary>
+        private bool IsLoadingTime
+        {
+            get { return timeLoad.IsLoading || loadingIssues.Count > 0; }
+        }
+
+
+        private TimeSpan PendingTimeOf(JiraConnection connection)
+        {
+            return connection == settings.ActiveConnection
+                ? issues.PendingTime
+                : PersistedTimers.PendingTime(connection.PersistedIssues, DateTime.Now);
+        }
+
+
+        /// <summary>Fills the selector, after the connections or the active one changed.</summary>
+        private void UpdateConnectionSelector()
+        {
+            updatingSelector = true;
+            try
+            {
+                // A new list every time, so that renamed connections show.
+                cbConnections.ItemsSource = settings.Connections.ToList();
+                cbConnections.SelectedItem = settings.ActiveConnection;
+            }
+            finally
+            {
+                updatingSelector = false;
+            }
+
+            cbConnections.IsVisible = settings.Connections.Count > 1;
+            UpdateConnectionSelectorState();
+        }
+
+
+        private void UpdateConnectionSelectorState()
+        {
+            bool loading = IsLoadingTime;
+            cbConnections.IsEnabled = !loading;
+            ToolTip.SetTip(cbConnections, loading
+                ? "You can't change connection while time is being loaded to Jira"
+                : "Jira connection");
+        }
+
+
+        private void cbConnections_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (updatingSelector)
+                return;
+
+            SwitchConnectionAsync(cbConnections.SelectedItem as JiraConnection).FireAndForget();
+        }
+
+
+        /// <summary>
+        /// Changes the active connection, as if the application were closed
+        /// and opened again with the other one.
+        /// </summary>
+        private async Task SwitchConnectionAsync(JiraConnection target)
+        {
+            if (target == null || target == settings.ActiveConnection)
+                return;
+
+            TimeSpan pending = issues.PendingTime;
+            if (!IsLoadingTime && settings.SaveTimerState == SaveTimerSetting.NoSave && pending > TimeSpan.Zero)
+            {
+                var dialog = new ConfirmRemoveWindow(
+                    "Change connection",
+                    $"{settings.ActiveConnection.Name} has {JiraTimeHelpers.TimeSpanToDisplayTime(pending)} that hasn't been loaded to Jira. Timers are set to reset on exit, so changing connection discards it. Change anyway?",
+                    "Change");
+                if (await dialog.ShowDialog<bool?>(this) != true)
+                    target = null;
+            }
+
+            // A plugin may have started a load while the question was open.
+            if (target == null || IsLoadingTime)
+            {
+                UpdateConnectionSelector();
+                return;
+            }
+
+            issues.LeaveConnection();
+            settings.Activate(target);
+            composition.ReplaceJiraClient();
+            ShowActiveConnectionRows();
+            UpdateConnectionSelector();
+            settings.Save();
+
+            ConnectToActiveJira();
+
+            // Leave the selector, or the arrow keys would keep changing
+            // connection. The new row has no container until the next layout.
+            Dispatcher.UIThread.Post(() => FocusKey(issues.Current), DispatcherPriority.Loaded);
+        }
+
+
+        /// <summary>Replaces the rows on screen with those of the active connection.</summary>
+        private void ShowActiveConnectionRows()
+        {
+            lastRunningIssue = null;
+            JiraTimeHelpers.Configuration = null;
+            ClearTimeLoadNotice();
+
+            issues.EnterConnection();
+            activeTimer.Refresh();
+            UpdateAddIssueTooltip();
+            GlyphButtonHelpers.ApplyCopyToolTips(this, settings);
+            ClampHeightToWorkingArea();
+        }
+
+
+        private void ConnectToActiveJira()
+        {
+            if (!IsJiraEnabled)
+                SetConnectionStatus(false);
+            else if (string.IsNullOrEmpty(settings.ApiToken))
+                LoadApiTokenAndAuthenticateAsync().FireAndForget();
+            else
+                AuthenticateJira(settings.Username, settings.ApiToken);
+        }
+        #endregion
+
+
         #region Jira
         private bool IsJiraEnabled
         {
@@ -1111,14 +1248,20 @@ namespace StopWatch
         {
             lblConnectionStatus.Text = "Connecting...";
 
+            JiraConnection connection = settings.ActiveConnection;
+
             try
             {
-                await settings.LoadApiTokenAsync();
+                await settings.LoadApiTokenAsync(connection);
             }
             catch (SecretStoreException ex)
             {
                 ShowMessage(ex.Message, "Jira API token");
             }
+
+            // Another connection was chosen while the keyring was answering.
+            if (connection != settings.ActiveConnection)
+                return;
 
             AuthenticateJira(settings.Username, settings.ApiToken);
         }
@@ -1134,9 +1277,15 @@ namespace StopWatch
         {
             lblConnectionStatus.Text = "Connecting...";
 
-            bool authenticated = await Task.Run(() => jiraClient.Authenticate(username, apiToken));
+            JiraClient jiraClient = composition.JiraClient;
+            TimeTrackingConfiguration configuration = await Task.Run(() => jiraClient.Authenticate(username, apiToken));
 
-            if (authenticated)
+            if (jiraClient != composition.JiraClient)
+                return;
+
+            JiraTimeHelpers.Configuration = configuration;
+
+            if (configuration != null)
                 UpdateSummaries();
 
             UpdateJiraRelatedData(true);
@@ -1157,7 +1306,12 @@ namespace StopWatch
                 return;
             }
 
+            JiraClient jiraClient = composition.JiraClient;
             bool valid = jiraClient.SessionValid || await Task.Run(() => jiraClient.ValidateSession());
+
+            // The answer of a connection that is no longer the active one.
+            if (jiraClient != composition.JiraClient)
+                return;
 
             SetConnectionStatus(valid);
 
@@ -1205,11 +1359,12 @@ namespace StopWatch
 
         private async Task UpdateSummaryAsync(IssueViewModel issue)
         {
+            JiraClient jiraClient = composition.JiraClient;
             IssueSummaryResult result = await jiraService.GetSummaryAsync(issue.IssueKey);
 
             // null means Jira refused the request - leave the summary the row
-            // already has.
-            if (result != null)
+            // already has. The same for the answer of a replaced connection.
+            if (result != null && jiraClient == composition.JiraClient)
             {
                 issue.Summary = result.Summary;
                 issue.ParentKey = result.ParentKey;
@@ -1235,6 +1390,7 @@ namespace StopWatch
                 .Split(new string[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(l => l.Trim().ToLower()).ToArray();
 
+            JiraClient jiraClient = composition.JiraClient;
             bool transitioned = await Task.Run(() =>
             {
                 AvailableTransitions available = jiraClient.GetAvailableTransitions(issueKey);
@@ -1264,6 +1420,7 @@ namespace StopWatch
             if (e.InitialPressMouseButton != MouseButton.Left)
                 return;
 
+            JiraClient jiraClient = composition.JiraClient;
             if (jiraClient.SessionValid)
                 return;
 
@@ -1733,28 +1890,27 @@ namespace StopWatch
             ListDensity densityBefore = settings.ListDensity;
             TimeDisplayFormat timeDisplayFormatBefore = settings.TimeDisplayFormat;
 
-            string apiTokenBefore = settings.ApiToken;
+            bool activeLocked = IsLoadingTime;
 
-            var dialog = new SettingsWindow(settings);
+            var dialog = new SettingsWindow(settings, PendingTimeOf, activeLocked);
             if (await dialog.ShowDialog<bool?>(this) != true)
                 return;
 
+            // No await between these: the ticker saves the rows on screen to
+            // whichever connection is active.
+            JiraConnectionChanges connectionChanges = dialog.Connections.Apply();
+            if (settings.SaveTimerState != SaveTimerSetting.SaveRunActive)
+                issues.Background.PauseAll();
+            if (!activeLocked)
+                composition.ReplaceJiraClient();
+            if (connectionChanges.ActiveReplaced)
+                ShowActiveConnectionRows();
+            UpdateConnectionSelector();
+
             settings.Save();
 
-            if (settings.ApiToken != apiTokenBefore)
-            {
-                try
-                {
-                    await settings.SaveApiTokenAsync();
-                }
-                catch (SecretStoreException ex)
-                {
-                    // The token is still in memory, so this session keeps working.
-                    ShowMessage(ex.Message, "Jira API token");
-                }
-            }
+            await SaveTokensAsync(connectionChanges);
 
-            restClientFactory.BaseUrl = settings.JiraBaseUrl;
             Logging.Logger.Instance.Enabled = settings.LoggingEnabled;
 
             if (settings.Theme != themeBefore)
@@ -1784,8 +1940,33 @@ namespace StopWatch
 
             ClampHeightToWorkingArea();
 
-            if (IsJiraEnabled)
+            // Reconnecting would cut the session a time load is using.
+            if (activeLocked)
+                return;
+
+            if (connectionChanges.ActiveReplaced)
+                ConnectToActiveJira();
+            else if (IsJiraEnabled)
                 AuthenticateJira(settings.Username, settings.ApiToken);
+        }
+
+
+        /// <summary>Stores the tokens changed in Settings and drops those of removed connections.</summary>
+        private async Task SaveTokensAsync(JiraConnectionChanges changes)
+        {
+            try
+            {
+                foreach (JiraConnection connection in changes.TokenChanged)
+                    await settings.SaveApiTokenAsync(connection);
+
+                foreach (JiraConnection connection in changes.Removed)
+                    await settings.DeleteApiTokenAsync(connection);
+            }
+            catch (SecretStoreException ex)
+            {
+                // The tokens are still in memory, so this session keeps working.
+                ShowMessage(ex.Message, "Jira API token");
+            }
         }
 
 
@@ -1903,6 +2084,7 @@ namespace StopWatch
             };
 
             loadingIssues.Add(issue);
+            UpdateConnectionSelectorState();
             try
             {
                 TimeLoadPipelineResult result = await timeLoad.LoadAsync(input, setBusy);
@@ -1919,6 +2101,7 @@ namespace StopWatch
             finally
             {
                 loadingIssues.Remove(issue);
+                UpdateConnectionSelectorState();
             }
         }
 
@@ -1982,8 +2165,9 @@ namespace StopWatch
             if (!settings.AllowMultipleTimers)
             {
                 issues.PauseAllBut(issue);
+                issues.Background.PauseAll();
             }
-            else if (issues.Running.Count() > settings.MaxConcurrentTimers)
+            else if (issues.RunningCount > settings.MaxConcurrentTimers)
             {
                 // Reached the configured cap: undo the start rather than let
                 // one more timer run, the same after-the-fact pattern as the
@@ -2087,8 +2271,7 @@ namespace StopWatch
         #region private members
         private readonly Settings settings;
 
-        private readonly RestClientFactory restClientFactory;
-        private readonly JiraClient jiraClient;
+        private readonly AppComposition composition;
         private readonly IssueJiraService jiraService;
         private readonly TimeLoadPipeline timeLoad;
         private readonly HashSet<IssueViewModel> loadingIssues = new HashSet<IssueViewModel>();
@@ -2135,6 +2318,9 @@ namespace StopWatch
         private WindowState restoreWindowState = WindowState.Normal;
 
         private IssueViewModel lastRunningIssue;
+
+        // The selector is being filled, not used.
+        private bool updatingSelector;
         #endregion
 
 

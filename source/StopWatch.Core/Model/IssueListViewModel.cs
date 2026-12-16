@@ -112,7 +112,25 @@ namespace StopWatch
         /// </summary>
         public bool AtConcurrencyLimit
         {
-            get { return settings.AllowMultipleTimers && Running.Count() >= settings.MaxConcurrentTimers; }
+            get { return settings.AllowMultipleTimers && RunningCount >= settings.MaxConcurrentTimers; }
+        }
+
+
+        /// <summary>How many timers run, in this list and in the connections that are not active.</summary>
+        public int RunningCount
+        {
+            get { return Running.Count() + Background.RunningCount; }
+        }
+
+
+        /// <summary>The timers still running in the connections that are not active.</summary>
+        public BackgroundTimers Background { get; private set; }
+
+
+        /// <summary>The time in this list that has not been loaded to Jira.</summary>
+        public TimeSpan PendingTime
+        {
+            get { return PersistedTimers.PendingTime(Issues.Select(i => i.Persist()), DateTime.Now); }
         }
 
 
@@ -139,6 +157,7 @@ namespace StopWatch
                 throw new ArgumentNullException("settings");
 
             this.settings = settings;
+            Background = new BackgroundTimers(settings);
 
             Issues = new ObservableCollection<IssueViewModel>();
             Issues.CollectionChanged += Issues_CollectionChanged;
@@ -180,6 +199,31 @@ namespace StopWatch
         /// </summary>
         public void Hydrate()
         {
+            Hydrate(settings.SaveTimerState);
+        }
+
+
+        /// <summary>
+        /// Captures the list for when its connection is active again, with
+        /// its timers as closing the application would leave them.
+        /// </summary>
+        public void LeaveConnection()
+        {
+            Persist();
+            PersistedTimers.ApplyExitSetting(settings.PersistedIssues, settings.SaveTimerState, DateTime.Now);
+        }
+
+
+        /// <summary>Fills the list with the rows of the connection that just became active, exactly as they were left.</summary>
+        public void EnterConnection()
+        {
+            Background.ForgetLock();
+            Hydrate(SaveTimerSetting.SaveRunActive);
+        }
+
+
+        private void Hydrate(SaveTimerSetting saveTimerState)
+        {
             Issues.Clear();
 
             int count = Math.Max(1, Math.Min(settings.IssueCount, settings.MaxIssues));
@@ -189,7 +233,7 @@ namespace StopWatch
                 IssueViewModel issue = NewIssue();
 
                 if (i < settings.PersistedIssues.Count)
-                    issue.Hydrate(settings.PersistedIssues[i], settings.SaveTimerState);
+                    issue.Hydrate(settings.PersistedIssues[i], saveTimerState);
 
                 Issues.Add(issue);
             }

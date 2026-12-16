@@ -37,6 +37,15 @@ Jira doesn't accept worklogs under one minute, so the post button stays disabled
 
 See the full list in [Keyboard shortcuts](keyboard-shortcuts.md).
 
+## Switching between Jira connections
+
+With two or more [connections](basic-setup.md#using-more-than-one-jira), a selector appears between the settings button and the connection status. Each connection has its own issue rows, and switching works like closing the app and opening it again with the other connection: **Save timer states on program exit** decides what happens to the timers you leave behind (see [Advanced settings](advanced-settings.md)).
+
+- If that setting resets the timers, you're asked to confirm before losing time that hasn't been loaded to Jira.
+- If it keeps the active timer running, the timer goes on while you work in the other connection. Unless multiple timers are allowed, starting a timer there pauses it.
+
+You can't switch while time is being loaded to Jira.
+
 ## Mini timer view
 
 Click the mini-view button, or minimize the main window (if configured to do so — see [Advanced settings](advanced-settings.md)), to shrink down to a small always-on-top floating window showing your running timer(s), with its own pause/resume, copy-key, and open-in-browser controls. Double-click its background, or use its restore button, to bring back the full window.

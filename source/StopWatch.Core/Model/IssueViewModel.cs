@@ -271,7 +271,7 @@ namespace StopWatch
         /// </summary>
         public bool CanPost
         {
-            get { return Math.Ceiling(timeElapsed.TotalMinutes) >= 1; }
+            get { return PersistedTimers.IsPending(timeElapsed); }
         }
 
 

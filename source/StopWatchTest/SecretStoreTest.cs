@@ -15,14 +15,20 @@ namespace StopWatchTest
     [SupportedOSPlatform("windows")]
     public class WindowsSecretStoreTest
     {
-        private string blob;
+        private Dictionary<string, string> blobs;
         private WindowsSecretStore store;
+
+        private string blob
+        {
+            get { return blobs.TryGetValue(SecretKeys.JiraApiToken, out string b) ? b : ""; }
+            set { blobs[SecretKeys.JiraApiToken] = value; }
+        }
 
         [SetUp]
         public void SetUp()
         {
-            blob = "";
-            store = new WindowsSecretStore(() => blob, b => blob = b);
+            blobs = new Dictionary<string, string>();
+            store = new WindowsSecretStore(k => blobs.TryGetValue(k, out string b) ? b : "", (k, b) => blobs[k] = b);
         }
 
 
@@ -64,6 +70,21 @@ namespace StopWatchTest
 
             Assert.That(blob, Is.Empty);
             Assert.That(await store.GetAsync(SecretKeys.JiraApiToken), Is.Null);
+        }
+
+
+        [Test]
+        public async Task EachKey_HasItsOwnToken()
+        {
+            await store.SetAsync(SecretKeys.JiraApiToken, "one");
+            await store.SetAsync("jira-api-token:b", "two");
+            Assert.That(await store.GetAsync(SecretKeys.JiraApiToken), Is.EqualTo("one"));
+            Assert.That(await store.GetAsync("jira-api-token:b"), Is.EqualTo("two"));
+
+            await store.DeleteAsync("jira-api-token:b");
+
+            Assert.That(await store.GetAsync(SecretKeys.JiraApiToken), Is.EqualTo("one"));
+            Assert.That(await store.GetAsync("jira-api-token:b"), Is.Null);
         }
 
 
@@ -238,6 +259,25 @@ namespace StopWatchTest
             settings.ApiToken = "";
             await settings.SaveApiTokenAsync();
             Assert.That(store.Items, Is.Empty);
+        }
+
+
+        [Test]
+        public async Task Tokens_AreStoredReadAndDeletedPerConnection()
+        {
+            var settings = new Settings { ApiToken = "one" };
+            JiraConnection second = JiraConnection.Create();
+            second.ApiToken = "two";
+
+            await settings.SaveApiTokenAsync();
+            await settings.SaveApiTokenAsync(second);
+            second.ApiToken = "stale";
+            await settings.LoadApiTokenAsync(second);
+            Assert.That(second.ApiToken, Is.EqualTo("two"));
+
+            await settings.DeleteApiTokenAsync(second);
+
+            Assert.That(store.Items, Is.EqualTo(new Dictionary<string, string> { [SecretKeys.JiraApiToken] = "one" }));
         }
     }
 }

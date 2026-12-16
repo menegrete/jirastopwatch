@@ -128,6 +128,7 @@ namespace StopWatch
         public async Task<PostWorklogResult> PostWorklogAsync(string key, DateTimeOffset startTime, TimeSpan timeElapsed, string comment, EstimateUpdateMethods estimateUpdateMethod, string estimateUpdateValue)
         {
             var result = new PostWorklogResult();
+            IJiraOperations jira = this.jira.Pinned();
 
             await Task.Run(() =>
             {
@@ -171,6 +172,7 @@ namespace StopWatch
         /// </summary>
         public async Task<IssueSummaryResult> GetSummaryAsync(string key)
         {
+            IJiraOperations jira = this.jira.Pinned();
             if (string.IsNullOrEmpty(key) || !jira.SessionValid)
                 return new IssueSummaryResult();
 
@@ -198,6 +200,7 @@ namespace StopWatch
         /// </summary>
         public async Task<RemainingEstimate> GetRemainingEstimateAsync(string key)
         {
+            IJiraOperations jira = this.jira.Pinned();
             if (string.IsNullOrEmpty(key) || !jira.SessionValid)
                 return RemainingEstimate.None;
 

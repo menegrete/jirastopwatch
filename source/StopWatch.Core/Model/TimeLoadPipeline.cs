@@ -93,6 +93,7 @@ namespace StopWatch
         private readonly TimeLoadRegistry registry;
         private readonly IJiraApi jira;
         private readonly Action<string, Exception> log;
+        private int loadsInProgress;
 
         public TimeLoadPipeline(IWorklogPoster original, TimeLoadRegistry registry, IJiraApi jira, Action<string, Exception> log)
         {
@@ -116,9 +117,35 @@ namespace StopWatch
             if (input == null)
                 throw new ArgumentNullException(nameof(input));
 
-            TimeLoadPipelineResult result = await RunAsync(input, setBusy);
-            NotifyObservers(input, result);
-            return result;
+            ChangeLoadsInProgress(1);
+            try
+            {
+                TimeLoadPipelineResult result = await RunAsync(input, setBusy);
+                NotifyObservers(input, result);
+                return result;
+            }
+            finally
+            {
+                ChangeLoadsInProgress(-1);
+            }
+        }
+
+
+        /// <summary>Whether any load, started by the user or by a plugin, has not ended yet.</summary>
+        public bool IsLoading
+        {
+            get { return Volatile.Read(ref loadsInProgress) > 0; }
+        }
+
+
+        /// <summary>Raised when <see cref="IsLoading"/> may have changed, on whatever thread the load runs.</summary>
+        public event EventHandler IsLoadingChanged;
+
+
+        private void ChangeLoadsInProgress(int by)
+        {
+            Interlocked.Add(ref loadsInProgress, by);
+            IsLoadingChanged?.Invoke(this, EventArgs.Empty);
         }
 
 

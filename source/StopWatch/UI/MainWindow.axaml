@@ -580,6 +580,23 @@
                                FontSize="14" />
                 </Button>
 
+                <!-- Only shown with two or more connections; see
+                     MainWindow.UpdateConnectionSelector. -->
+                <ComboBox DockPanel.Dock="Left"
+                          x:Name="cbConnections"
+                          VerticalAlignment="Center"
+                          Margin="8,0,0,0"
+                          MaxWidth="170"
+                          ToolTip.ShowOnDisabled="True"
+                          IsVisible="False"
+                          SelectionChanged="cbConnections_SelectionChanged">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
                 <TextBlock DockPanel.Dock="Left"
                            x:Name="lblConnectionStatus"
                            VerticalAlignment="Center"

@@ -93,6 +93,39 @@ namespace StopWatchTest
         }
 
 
+        #region loads in progress
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task IsLoading_WhileAnyLoadRuns(bool fromPlugin)
+        {
+            var post = new TaskCompletionSource<PostWorklogResult>();
+            original.Setup(o => o.PostWorklogAsync(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<TimeSpan>(), It.IsAny<string>(), It.IsAny<EstimateUpdateMethods>(), It.IsAny<string>())).Returns(post.Task);
+            var states = new List<bool>();
+            pipeline.IsLoadingChanged += (s, e) => states.Add(pipeline.IsLoading);
+
+            Task<TimeLoadPipelineResult> load = Load(fromPlugin ? TimeLoadSource.FromPlugin("other") : null);
+            Assert.That(pipeline.IsLoading, Is.True);
+
+            post.SetResult(new PostWorklogResult { Success = true });
+            await load;
+
+            Assert.That(pipeline.IsLoading, Is.False);
+            Assert.That(states, Is.EqualTo(new[] { true, false }));
+        }
+
+
+        [Test]
+        public void IsLoading_EndsWhenTheLoadThrows()
+        {
+            original.Setup(o => o.PostWorklogAsync(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<TimeSpan>(), It.IsAny<string>(), It.IsAny<EstimateUpdateMethods>(), It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => Load());
+
+            Assert.That(pipeline.IsLoading, Is.False);
+        }
+        #endregion
+
+
         #region no plugin takes part
         [Test]
         public async Task NoHandlers_RunsTheOriginalAndSucceeds()
